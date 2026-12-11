@@ -142,14 +142,17 @@ function create(host, M) {
     M.ELEC.forEach(e => {
       if (!sites[e.id]) return;
       const g = new THREE.Group();
-      const f = new THREE.Mesh(foam, new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.9 }));
-      const s = new THREE.Mesh(snap, new THREE.MeshStandardMaterial({ color: e.color, roughness: 0.35, metalness: 0.2 }));
+      // électrodes dessinées par-dessus la peau translucide et le bras : V6, sous le bras sur ce modèle, reste visible
+      const top = o => Object.assign(o, { transparent: true, depthTest: false });
+      const f = new THREE.Mesh(foam, top(new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.9 })));
+      const s = new THREE.Mesh(snap, top(new THREE.MeshStandardMaterial({ color: e.color, roughness: 0.35, metalness: 0.2 })));
       s.position.y = 3 * MM;
       const lit = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: '#ffc72c' })); lit.rotation.x = Math.PI / 2; lit.visible = false;
       const sel = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: '#0e2a47' })); sel.rotation.x = Math.PI / 2; sel.scale.setScalar(1.18); sel.visible = false;
       g.add(f, s, lit, sel);
       g.userData = { id: e.id, lit, sel };
-      [f, s].forEach(m => { m.userData.id = e.id; m.renderOrder = 3; });
+      [f, s].forEach(m => { m.userData.id = e.id; m.renderOrder = 10; });
+      [lit, sel].forEach(m => { m.material.depthTest = false; m.material.transparent = true; m.renderOrder = 11; });
       elecGroup.add(g); elec[e.id] = g;
       const t = document.createElement('span'); t.className = 'p3d-tag'; t.textContent = e.tag;
       t.style.setProperty('--ec', e.color); tagsBox.append(t); tags[e.id] = t;
