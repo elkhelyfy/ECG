@@ -16,7 +16,7 @@
     { id: 'V3', name: 'V3', tag: 'V3', color: '#2e9e5b', x: 204, y: 161, pos: 'À mi-distance entre V2 et V4.', leads: ['V3'] },
     { id: 'V4', name: 'V4', tag: 'V4', color: '#8a5a33', x: 217, y: 171, pos: '5ᵉ espace intercostal gauche, sur la ligne médio-claviculaire.', leads: ['V4'] },
     { id: 'V5', name: 'V5', tag: 'V5', color: '#1c1c1c', x: 237, y: 172, pos: 'Même horizontale que V4, sur la ligne axillaire antérieure.', leads: ['V5'] },
-    { id: 'V6', name: 'V6', tag: 'V6', color: '#7b4bc4', x: 254, y: 173, pos: 'Même horizontale que V4, sur la ligne axillaire moyenne. Le bras du patient est écarté pour la poser : sur le modèle 3D, bras le long du corps, V6 se trouve sous le bras.', leads: ['V6'] }
+    { id: 'V6', name: 'V6', tag: 'V6', color: '#7b4bc4', x: 254, y: 173, pos: 'Même horizontale que V4, sur la ligne axillaire moyenne. On écarte le bras du patient pour la poser, comme sur le modèle 3D (bras gauche écarté).', leads: ['V6'] }
   ];
   const LEAD_INFO = {
     I: 'DI = bras gauche − bras droit. Regarde la paroi latérale haute, axe 0°.',

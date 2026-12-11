@@ -64,6 +64,9 @@ function create(host, M) {
       meshes.forEach(o => {
         const n = (o.name || (o.parent && o.parent.name) || '').toLowerCase();
         if (/skin|body|peau/.test(n)) {
+          // ligne médiane mesurée avant de bouger le bras (le bras écarté élargit la boîte englobante)
+          o.geometry.computeBoundingBox(); bodyMid = (o.geometry.boundingBox.min.x + o.geometry.boundingBox.max.x) / 2;
+          abductLeftArm(o);
           dress(o);
           o.material = new THREE.MeshPhysicalMaterial({ color: '#d8a48b', roughness: 0.55, sheen: 0.5, sheenColor: new THREE.Color('#ffd2bf'), transparent: true, opacity: 0.36, depthWrite: false });
           o.renderOrder = 2;
@@ -77,6 +80,7 @@ function create(host, M) {
       heartGroup.add(heart.scene);
       bbox = new THREE.Box3().setFromObject(body.scene);
       Object.entries(ej.sites).forEach(([id, s]) => { sites[id] = { p: new THREE.Vector3(...s.pos), n: new THREE.Vector3(...(s.normal || [0, 0, 1])).normalize(), landmark: s.landmark }; });
+      if (armXf && sites.L) { sites.L.p = armXf(sites.L.p, 1); sites.L.n = armXf(sites.L.n, 1, true).normalize(); }
       buildElectrodes();
       setupViews();
       ready = true; msg.remove();
@@ -86,11 +90,53 @@ function create(host, M) {
     })
     .catch(() => { msg.textContent = 'Le patient 3D n’a pas pu être chargé : le schéma reste disponible.'; wrap.dispatchEvent(new Event('p3d:fail', { bubbles: true })); });
 
+  /* bras gauche écarté (abduction de 30° autour de l'épaule), comme pour poser V6 : sur le modèle d'origine le bras
+     repose contre le thorax et la peau du bras et du thorax ne fait qu'une surface jusqu'à mi-hauteur.
+     Poids : 1 pour le bras libre, transition douce dans la zone fusionnée ; la paroi thoracique (V6) ne bouge pas. */
+  let armXf = null, bodyMid = 0;
+  function abductLeftArm(skin) {
+    const g = skin.geometry, pos = g.attributes.position, n = pos.count, mid = bodyMid;
+    const piv = new THREE.Vector2(mid + 2.3, 1.5), ang = 30 * Math.PI / 180;
+    const sm = (a, b, v) => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+    // bord du thorax / de la hanche selon la hauteur (mesuré sur le modèle) : le bras commence juste au-delà
+    // sous la hanche, la cuisse s'arrête à 2,2 et la main commence à 2,8 : seuil fixe entre les deux
+    const torso = y => (y < -4.8 ? 2.4 : 2.0 + Math.max(0, -2.4 - y) * 0.06);
+    const weight = (x, y) => {
+      const dx = x - mid; if (dx <= 0 || y > 1.9 || y < -9.2) return 0;
+      const t0 = torso(y) + 0.05, fused = sm(2.25, 2.6, dx), free = sm(t0, t0 + 0.12, dx), low = sm(-1.6, -2.4, y);
+      return (fused * (1 - low) + free * low) * (1 - sm(1.3, 1.9, y));
+    };
+    const rot = (x, y, w) => { const a = ang * w, c = Math.cos(a), si = Math.sin(a), rx = x - piv.x, ry = y - piv.y; return [piv.x + rx * c - ry * si, piv.y + rx * si + ry * c]; };
+    const before = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const x = pos.getX(i), y = pos.getY(i); before[i * 3] = x; before[i * 3 + 1] = y; before[i * 3 + 2] = pos.getZ(i);
+      const w = weight(x, y);
+      if (w > 0) { const [nx, ny] = rot(x, y, w); pos.setXY(i, nx, ny); }
+    }
+    // triangles qui reliaient la main à la cuisse (contact dans le modèle) : étirés par l'abduction, on les retire
+    if (g.index) {
+      const idx = g.index.array, keep = [];
+      const len = (A, a, b) => Math.hypot(A(a, 0) - A(b, 0), A(a, 1) - A(b, 1), A(a, 2) - A(b, 2));
+      const pre = (i, k) => before[i * 3 + k], post = (i, k) => (k === 0 ? pos.getX(i) : k === 1 ? pos.getY(i) : pos.getZ(i));
+      for (let t = 0; t < idx.length; t += 3) {
+        const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+        const grow = Math.max(len(post, a, b) - len(pre, a, b), len(post, b, c) - len(pre, b, c), len(post, c, a) - len(pre, c, a));
+        if (grow < 0.35) keep.push(a, b, c);
+      }
+      g.setIndex(keep);
+    }
+    pos.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    armXf = (v, w, dir) => {
+      if (dir) { const a = ang * w, c = Math.cos(a), si = Math.sin(a); return new THREE.Vector3(v.x * c - v.y * si, v.x * si + v.y * c, v.z); }
+      const [nx, ny] = rot(v.x, v.y, w); return new THREE.Vector3(nx, ny, v.z);
+    };
+  }
+
   /* pudeur : un drap d'hôpital noué autour des hanches. Pour chaque tranche horizontale du bassin, le drap suit
      l'enveloppe convexe du corps (bras exclus) : il cache la région génitale sans rien retirer du modèle. */
   function dress(skin) {
-    const P = skin.geometry.attributes.position.array, n = P.length / 3;
-    const box = new THREE.Box3().setFromBufferAttribute(skin.geometry.attributes.position), mid = (box.min.x + box.max.x) / 2;
+    const pa = skin.geometry.attributes.position, n = pa.count, mid = bodyMid;
+    const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
     const Y0 = -8.15, Y1 = -4.95, STEP = 0.16, SEG = 56, PAD = 0.13, HALF = 2.35;
     const hull = pts => {                                         // enveloppe convexe 2D (chaîne monotone)
       pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
