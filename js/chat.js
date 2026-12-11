@@ -78,7 +78,7 @@
   const hiLo = a => (a.length ? Math.max(...a) - Math.min(...a) : 0);
   const P_LABEL = { ectopicP: 'P ectopique', atrialP: 'P atriale non sinusale', mat3: 'P de forme différente', retro: 'P rétrograde', retroDeep: 'P rétrograde profonde' };
   const pLabel = p => P_LABEL[p.m] || 'P sinusale';
-  const Q_LABEL = { pvc: 'ESV', vt: 'complexe de TV', escape: 'échappement', bbd: 'aspect BBD', bbg: 'aspect BBG', wpw: 'pré-excitation partielle', preex: 'pré-excitation complète', paced: 'électro-entraîné, spicule', hbag: 'axe hypergauche' };
+  const Q_LABEL = { pvc: 'ESV', pvc2: 'ESV d’une 2ᵉ morphologie', vt: 'complexe de TV', escape: 'échappement', bbd: 'aspect BBD', bbg: 'aspect BBG', wpw: 'pré-excitation partielle', preex: 'pré-excitation complète', paced: 'électro-entraîné, spicule', hbag: 'axe hypergauche' };
   function bgLabel(b) {
     const cyc = p => `cycle ${ms(p)} ms, soit ${Math.round(60 / p)}/min`;
     return ({

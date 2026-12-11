@@ -1,0 +1,450 @@
+{
+ "source": {
+  "name": "PTB-XL 1.0.3",
+  "url": "https://physionet.org/content/ptb-xl/1.0.3/",
+  "license": "CC BY 4.0",
+  "citation": "Wagner P, Strodthoff N, Bousseljot R-D, et al. PTB-XL, a large publicly available electrocardiography dataset. Sci Data 7, 154 (2020). doi:10.1038/s41597-020-0495-6; Goldberger AL et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation 101(23):e215–e220 (2000)."
+ },
+ "fs": 500,
+ "samples": 5000,
+ "units": "uV",
+ "leads": [
+  "I",
+  "II",
+  "III",
+  "aVR",
+  "aVL",
+  "aVF",
+  "V1",
+  "V2",
+  "V3",
+  "V4",
+  "V5",
+  "V6"
+ ],
+ "records": [
+  {
+   "id": 10,
+   "file": "10.i16",
+   "caseId": "rsn",
+   "age": 22,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "SR": 0
+   },
+   "report": "sinusrhythmus normales ekg",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 21,
+   "file": "21.i16",
+   "caseId": "rsn",
+   "age": 19,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "SR": 0
+   },
+   "report": "sinusrhythmus normales ekg",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 698,
+   "file": "698.i16",
+   "caseId": "tachy",
+   "age": 64,
+   "sex": "M",
+   "scp": {
+    "NORM": 100,
+    "STACH": 0
+   },
+   "report": "sinus tachycardia. normal ecg.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 1893,
+   "file": "1893.i16",
+   "caseId": "brady",
+   "age": 35,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "SBRAD": 0
+   },
+   "report": "sinusbradykardie lagetyp normal normales ekg",
+   "heart_axis": "MID",
+   "validated": true
+  },
+  {
+   "id": 322,
+   "file": "322.i16",
+   "caseId": "arythmie",
+   "age": 57,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "SARRH": 0
+   },
+   "report": "sinus arrhythmia. normal ecg.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 4478,
+   "file": "4478.i16",
+   "caseId": "esa",
+   "age": 74,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "PAC": 100,
+    "SR": 0
+   },
+   "report": "premature atrial contraction(s). sinus rhythm. otherwise normal ecg.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 6012,
+   "file": "6012.i16",
+   "caseId": "esv",
+   "age": 53,
+   "sex": "M",
+   "scp": {
+    "NORM": 100,
+    "PVC": 100,
+    "SR": 0
+   },
+   "report": "premature ventricular contraction(s). sinus rhythm. otherwise no definite pathology.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 17513,
+   "file": "17513.i16",
+   "caseId": "esv",
+   "age": 78,
+   "sex": "M",
+   "scp": {
+    "NORM": 100,
+    "PVC": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. premature ventricular contraction(s). otherwise normal ecg.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 746,
+   "file": "746.i16",
+   "caseId": "esvbig",
+   "age": 52,
+   "sex": "M",
+   "scp": {
+    "NDT": 100,
+    "NT_": 0,
+    "SR": 0,
+    "BIGU": 0
+   },
+   "report": "premature ventricular contraction(s), bigeminy. sinus rhythm. minor non-specific t wave flattening in i.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 11861,
+   "file": "11861.i16",
+   "caseId": "esvtrig",
+   "age": 76,
+   "sex": "F",
+   "scp": {
+    "NORM": 50,
+    "PVC": 100,
+    "SR": 0,
+    "TRIGU": 0
+   },
+   "report": "sinus rhythm. premature ventricular contractions, trigeminy. otherwise no definite pathology.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 2032,
+   "file": "2032.i16",
+   "caseId": "fa",
+   "age": 83,
+   "sex": "M",
+   "scp": {
+    "NORM": 80,
+    "AFIB": 0
+   },
+   "report": "atrial fibrillation. otherwise normal ecg.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 2078,
+   "file": "2078.i16",
+   "caseId": "fa",
+   "age": 86,
+   "sex": "F",
+   "scp": {
+    "NORM": 100,
+    "AFIB": 0
+   },
+   "report": "atrial fibrillation. otherwise no definite pathology.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 6179,
+   "file": "6179.i16",
+   "caseId": "flutter",
+   "age": 77,
+   "sex": "M",
+   "scp": {
+    "AFLT": 100
+   },
+   "report": "rhythm is atrial flutter with variable av block. non-specific t wave abnormality.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 3476,
+   "file": "3476.i16",
+   "caseId": "trin",
+   "age": 75,
+   "sex": "F",
+   "scp": {
+    "PSVT": 100,
+    "NST_": 0,
+    "SVTAC": 0
+   },
+   "report": "a rapid, regular supraventricular tachycardia is present. non-specific st-t wave changes.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 4387,
+   "file": "4387.i16",
+   "caseId": "bav1",
+   "age": 48,
+   "sex": "M",
+   "scp": {
+    "1AVB": 100,
+    "SR": 0
+   },
+   "report": "sinusrhythmus a-v block i",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 14009,
+   "file": "14009.i16",
+   "caseId": "bav2m1",
+   "age": 90,
+   "age90plus": true,
+   "sex": "M",
+   "scp": {
+    "2AVB": 100
+   },
+   "report": "av- block 2. grades typ i                               linkstyp intraventr. leitungsstoerung f, v1                      ekg pathologisch",
+   "heart_axis": "LAD",
+   "validated": true
+  },
+  {
+   "id": 959,
+   "file": "959.i16",
+   "caseId": "bav3",
+   "age": 88,
+   "sex": "F",
+   "scp": {
+    "ASMI": 15,
+    "IRBBB": 100,
+    "3AVB": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm, 98/min. with complete heart block and ventricular escape rate of 40/min. incomplete right bundle branch block. in view of syncope, permanent pacing should be considered.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 3155,
+   "file": "3155.i16",
+   "caseId": "bbd",
+   "age": 86,
+   "sex": "M",
+   "scp": {
+    "CRBBB": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. right bundle branch block.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 338,
+   "file": "338.i16",
+   "caseId": "bbg",
+   "age": 69,
+   "sex": "F",
+   "scp": {
+    "CLBBB": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. left bundle branch block, this is most commonly due to    ischaemic heart disease.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 618,
+   "file": "618.i16",
+   "caseId": "bbg",
+   "age": 81,
+   "sex": "F",
+   "scp": {
+    "CLBBB": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. left bundle branch block, this is most commonly due to    ischaemic heart disease.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 285,
+   "file": "285.i16",
+   "caseId": "hbag",
+   "age": 70,
+   "sex": "M",
+   "scp": {
+    "LAFB": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. left axis deviation. left anterior fascicular block.",
+   "heart_axis": "LAD",
+   "validated": true
+  },
+  {
+   "id": 10053,
+   "file": "10053.i16",
+   "caseId": "wpw",
+   "age": 27,
+   "sex": "F",
+   "scp": {
+    "WPW": 100,
+    "SR": 0
+   },
+   "report": "sinus rhythm. pr interval is short and delta waves are present. these features indicate the wolff-parkinson-white syndrome. patients may be prone to bouts of paroxysmal supra- ventricular tachyarrhythmias.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 2090,
+   "file": "2090.i16",
+   "caseId": "pacemaker",
+   "age": 79,
+   "sex": "M",
+   "scp": {
+    "PACE": 100
+   },
+   "report": "pacemaker spikes noted. a regular paced rhythm is present. apparently normal pacemaker function.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 11353,
+   "file": "11353.i16",
+   "caseId": "stemiant",
+   "age": 73,
+   "sex": "M",
+   "scp": {
+    "ASMI": 100,
+    "ILMI": 35,
+    "LVOLT": 0,
+    "SR": 0
+   },
+   "report": "sinusrhythmus lagetyp normal mÖglicher chronischer inferiorer infarkt sicherer akuter,subakuter anteriorer infarkt st-hebung in v2-5, t verÄnderunger in extr.abl, v1,v6 periphere lowvoltage pathologisches ekg",
+   "heart_axis": "MID",
+   "validated": true
+  },
+  {
+   "id": 8075,
+   "file": "8075.i16",
+   "caseId": "stemiinf",
+   "age": 51,
+   "sex": "M",
+   "scp": {
+    "IMI": 100,
+    "STD_": 0,
+    "SR": 0
+   },
+   "report": "sinus rhythm. st segments are elevated in ii, iii, avf. st segments are depressed in i, avl. t waves are flat in i and inverted in avl. appearances are consistent with early inferior myocardial infarction. suggest enzyme studies and repeat.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 2719,
+   "file": "2719.i16",
+   "caseId": "necinf",
+   "age": 75,
+   "sex": "M",
+   "scp": {
+    "IMI": 100,
+    "NT_": 0,
+    "LPR": 0,
+    "QWAVE": 0,
+    "SR": 0
+   },
+   "report": "sinus rhythm. prolonged pr interval. q waves in ii, iii, avf consistent with old inferior    myocardial infarction. minor non-specific t wave flattening in i, avl.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 9112,
+   "file": "9112.i16",
+   "caseId": "hvg",
+   "age": 77,
+   "sex": "M",
+   "scp": {
+    "LVH": 100,
+    "VCLVH": 0,
+    "STD_": 0,
+    "SR": 0
+   },
+   "report": "sinus rhythm. voltages are high in chest leads suggesting lvh. st segments are depressed in i, ii, v5,6. this may be due to lv strain or ischaemia.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 4132,
+   "file": "4132.i16",
+   "caseId": "qtlong",
+   "age": 50,
+   "sex": "F",
+   "scp": {
+    "LNGQT": 100,
+    "EL": 50,
+    "SR": 0
+   },
+   "report": "sinus rhythm. minor non-specific t abnormality. prolonged qt, this may be due to a drug effect or an    electrolyte disturbance.",
+   "heart_axis": null,
+   "validated": true
+  },
+  {
+   "id": 2066,
+   "file": "2066.i16",
+   "caseId": "fabb",
+   "age": 81,
+   "sex": "F",
+   "scp": {
+    "CLBBB": 100,
+    "AFIB": 0
+   },
+   "report": "atrial fibrillation. left axis deviation. left bundle branch block, this is most commonly due to    ischaemic heart disease.",
+   "heart_axis": "LAD",
+   "validated": true
+  }
+ ]
+}

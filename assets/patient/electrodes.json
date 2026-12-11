@@ -1,0 +1,186 @@
+{
+  "frame": "same as heart.glb: +x patient left, +y superior, +z anterior",
+  "units": "heart.glb scene units (1 unit = 76.04 mm; BodyParts3D mm * 0.0131501)",
+  "sites": {
+    "V1": {
+      "pos": [
+        -0.6721,
+        -0.3454,
+        1.46
+      ],
+      "normal": [
+        0.2186,
+        0.1527,
+        0.9638
+      ],
+      "landmark": "4e espace intercostal, bord droit du sternum"
+    },
+    "V2": {
+      "pos": [
+        0.0893,
+        -0.3476,
+        1.4637
+      ],
+      "normal": [
+        -0.1971,
+        0.1665,
+        0.9662
+      ],
+      "landmark": "4e espace intercostal, bord gauche du sternum"
+    },
+    "V3": {
+      "pos": [
+        0.3997,
+        -0.6797,
+        1.5171
+      ],
+      "normal": [
+        0.0272,
+        -0.0107,
+        0.9996
+      ],
+      "landmark": "à mi-chemin entre V2 et V4"
+    },
+    "V4": {
+      "pos": [
+        0.7096,
+        -1.0115,
+        1.3903
+      ],
+      "normal": [
+        0.1835,
+        -0.3038,
+        0.9349
+      ],
+      "landmark": "5e espace intercostal, ligne médioclaviculaire gauche"
+    },
+    "V5": {
+      "pos": [
+        1.7488,
+        -1.0094,
+        0.2614
+      ],
+      "normal": [
+        0.9409,
+        -0.0967,
+        0.3247
+      ],
+      "landmark": "ligne axillaire antérieure gauche, même niveau horizontal que V4"
+    },
+    "V6": {
+      "pos": [
+        1.8586,
+        -1.0085,
+        -0.6529
+      ],
+      "normal": [
+        0.9811,
+        0,
+        -0.1934
+      ],
+      "landmark": "ligne axillaire moyenne gauche, même niveau horizontal que V4 et V5",
+      "underArm": true,
+      "note": "In this model the arm hangs against the chest: the mid-axillary line at the V4 level lies under the arm (arm and trunk skin are fused). V6 is placed on the reconstructed chest wall beneath the arm; it is inside the arm mesh and only visible through a translucent skin."
+    },
+    "R": {
+      "pos": [
+        -3.5766,
+        -5.4241,
+        0.3311
+      ],
+      "normal": [
+        0.0734,
+        0.2188,
+        0.973
+      ],
+      "landmark": "poignet droit, face antérieure (interne) de l’avant-bras distal"
+    },
+    "L": {
+      "pos": [
+        2.9458,
+        -5.4278,
+        0.3287
+      ],
+      "normal": [
+        -0.1147,
+        0.2321,
+        0.9659
+      ],
+      "landmark": "poignet gauche, face antérieure (interne) de l’avant-bras distal"
+    },
+    "F": {
+      "pos": [
+        0.4584,
+        -15.8005,
+        -0.2238
+      ],
+      "normal": [
+        -0.7471,
+        0.1564,
+        0.646
+      ],
+      "landmark": "cheville gauche, face interne de la jambe au-dessus de la malléole"
+    },
+    "N": {
+      "pos": [
+        -1.0445,
+        -15.8049,
+        -0.243
+      ],
+      "normal": [
+        0.7506,
+        0.1423,
+        0.6452
+      ],
+      "landmark": "cheville droite, face interne de la jambe au-dessus de la malléole (neutre)"
+    }
+  },
+  "ics": [
+    {
+      "n": 2,
+      "y": 0.3116
+    },
+    {
+      "n": 3,
+      "y": -0.0275
+    },
+    {
+      "n": 4,
+      "y": -0.3481
+    },
+    {
+      "n": 5,
+      "y": -0.6488
+    },
+    {
+      "n": 6,
+      "y": -0.8592
+    }
+  ],
+  "landmarks": {
+    "midlineX": -0.3024,
+    "sternalAngleY": 0.5774,
+    "midclavicularLineX": 0.7078,
+    "ics5AtMidclavicularLineY": -1.0084,
+    "anteriorAxillaryLineZ": 0.2582,
+    "midAxillaryLineZ": -0.6511
+  },
+  "bbox": {
+    "min": [
+      -4.6874,
+      -17.347,
+      -2.052
+    ],
+    "max": [
+      4.0829,
+      5.2637,
+      1.7882
+    ]
+  },
+  "colors": {
+    "R": "rouge",
+    "L": "jaune",
+    "F": "vert",
+    "N": "noir"
+  }
+}

@@ -126,6 +126,7 @@
       els.phases.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.id === ph.id ? 'step' : 'false'));
       els.card.innerHTML = `<p class="eyebrow">${ph.wave}</p><h3>${ph.name}</h3><p>${ph.text}</p><p class="rule">${ph.rule}</p>`;
     }
+    if (els.h3d) els.h3d.setTime(t);
     els.scrub.value = Math.round(t * 1000);
     els.time.textContent = `${Math.round(t * 1000)} ms`;
     drawTrace(t);
@@ -150,7 +151,7 @@
     const mid = H * 0.6, gain = 10 * k;
     // bandes de phases
     const ph = PHASES.find(p => t >= p.a && t < p.b);
-    if (ph) { x.fillStyle = css('--accent-wash'); x.fillRect(ph.a * 25 * k, 0, (ph.b - ph.a) * 25 * k, H); }
+    if (ph) { x.fillStyle = css('--mark-wash'); x.fillRect(ph.a * 25 * k, 0, (ph.b - ph.a) * 25 * k, H); }
     x.font = `600 11px ${css('--font-data')}`; x.fillStyle = css('--ink-soft');
     PHASES.forEach(p => { if (p.id !== 'sa') x.fillText(p.wave, ((p.a + p.b) / 2) * 25 * k - 6, H - 6); });
     const sig = beat.leads[st.lead];
@@ -158,13 +159,15 @@
     const n = Math.min(beat.N - 1, Math.round(t * beat.fs));
     for (let i = 0; i <= n; i++) { const px = i / beat.fs * 25 * k, py = mid - sig[i] * gain; i ? x.lineTo(px, py) : x.moveTo(px, py); }
     x.stroke();
-    x.fillStyle = css('--accent'); x.beginPath(); x.arc(n / beat.fs * 25 * k, mid - sig[n] * gain, 4.5, 0, 7); x.fill();
+    x.fillStyle = css('--mark'); x.strokeStyle = css('--on-mark'); x.lineWidth = 1.5; x.beginPath(); x.arc(n / beat.fs * 25 * k, mid - sig[n] * gain, 5.5, 0, 7); x.fill(); x.stroke();
     x.fillStyle = css('--trace'); x.font = `700 13px ${css('--font-data')}`; x.fillText(label(st.lead), 8, 18);
   }
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
     if (!els.view.hidden) {
+      const prevT = st.t;
       if (st.play) { st.t += dt * st.speed; if (st.t >= BEAT) st.t = 0; }
+      if (st.sound && st.play && root.HeartSound) root.HeartSound.crossing(sndBeats || (sndBeats = root.HeartSound.beatsOf(beat)), prevT, st.t, BEAT);
       frame(st.t);
     }
     requestAnimationFrame(loop);
@@ -330,5 +333,23 @@
     new ResizeObserver(() => { if (!els.view.hidden) updateLab(); }).observe(mg);
     requestAnimationFrame(loop);
   }
-  root.Heart = { init, refresh: () => updateLab() };
+  // vue 3D (module three.js chargé à part) ou coupe avec le vecteur instantané
+  let sndBeats = null;
+  function setup3D() {
+    // bruits du cœur : B1 quand le curseur franchit le QRS, B2 à la fin de l'onde T (même au ralenti)
+    if (root.HeartSound) document.querySelector('#view-modele .mm-controls').append(root.HeartSound.toggle(on => { st.sound = on; }));
+    const box = document.getElementById('mm3d'), seg = document.getElementById('mmView');
+    const make = () => { if (!els.h3d && root.Heart3D) els.h3d = root.Heart3D.create(box); };
+    if (root.Heart3D) make(); else window.addEventListener('heart3d:ready', make, { once: true });
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const three = b.dataset.v === '3d';
+      seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      box.hidden = !three;
+      document.getElementById('heartSvg').toggleAttribute('hidden', three); // attribut : .hidden n'existe pas sur un SVG
+      document.getElementById('mmLegend').hidden = three;
+      document.getElementById('mmLegend3d').hidden = !three;
+    });
+  }
+  root.Heart = { init() { init(); setup3D(); }, refresh: () => updateLab() };
 })(window);

@@ -6,7 +6,9 @@
   const CATS = [
     { id: 'base', label: 'Normal & rythmes sinusaux' },
     { id: 'supra', label: 'Troubles du rythme supraventriculaires' },
+    { id: 'atyp', label: 'FA et flutter : formes atypiques' },
     { id: 'ventri', label: 'Troubles du rythme ventriculaires' },
+    { id: 'es', label: 'Extrasystoles : types et formes' },
     { id: 'cond', label: 'Troubles de conduction' },
     { id: 'isch', label: 'Ischémie & infarctus' },
     { id: 'divers', label: 'Métabolique & divers' }
@@ -107,7 +109,7 @@
       while (true) {
         const t = o.off + n * o.per + o.delay;
         if (t > D + 0.5) break;
-        ev.push({ type: 'QRS', t, m: 'normal' });
+        ev.push({ type: 'QRS', t, m: o.m || 'normal' });
         n += typeof o.ratio === 'function' ? o.ratio(t, j) : o.ratio[j % o.ratio.length];
         j++;
       }
@@ -133,6 +135,63 @@
       { type: 'P', t: 8.75, m: 'normal', qrsT: 8.91 }, { type: 'QRS', t: 8.91, m: 'longqt', rr: 1.1 }
     ];
   }
+
+  /* Extrasystoles sur rythme sinusal, décrites par un motif répété (un caractère par battement) :
+     N sinusal · V ESV (repos compensateur) · W ESV d'un 2ᵉ foyer · R ESV précoce « R sur T » · I ESV interpolée
+     2 doublet d'ESV · 3 salve d'ESV (o.run complexes) · A ESA conduite · B ESA bloquée · X ESA conduite avec aberration (BBD)
+     J extrasystole jonctionnelle (P rétrograde). o.lead : battements sinusaux avant le premier motif. */
+  function ectopy(o) {
+    const pat = o.pattern, hr = o.hr || 72, rr = 60 / hr, pr = 0.16;
+    return (r, D) => {
+      const ev = [];
+      let t = 0.12 + r() * 0.15, prevQ = null, i = 0;
+      const sinus = () => {
+        ev.push({ type: 'P', t, m: 'normal', qrsT: t + pr });
+        ev.push({ type: 'QRS', t: t + pr, m: 'normal' });
+        prevQ = t + pr; t += rr * (1 + 0.008 * E.randn(r));
+      };
+      while (t < D + 0.5) {
+        const c = i < (o.lead || 0) ? 'N' : pat[(i - (o.lead || 0)) % pat.length];
+        i++;
+        if (c === 'N' || prevQ == null) { sinus(); continue; }
+        if ('VWR23'.includes(c)) {
+          // le nœud sinusal n'est pas touché : ses P tombent pendant l'ectopie et ne sont pas conduites
+          const n = c === '2' ? 2 : c === '3' ? (o.run || 4) : 1;
+          const q = prevQ + rr * (c === 'R' ? 0.36 : (o.cpl || 0.6));
+          for (let k = 0; k < n; k++) ev.push({ type: 'QRS', t: q + k * (o.runRR || 0.38), m: c === 'W' ? 'pvc2' : 'pvc' });
+          const last = q + (n - 1) * (o.runRR || 0.38);
+          do { ev.push({ type: 'P', t, m: 'normal', conducted: false }); t += rr; } while (t + pr < last + 0.5);
+          prevQ = last;
+        } else if (c === 'I') {
+          // ESV interpolée : entre deux battements sinusaux, le PR suivant s'allonge (conduction rétrograde cachée)
+          ev.push({ type: 'QRS', t: prevQ + rr * 0.5, m: 'pvc' });
+          ev.push({ type: 'P', t, m: 'normal', qrsT: t + 0.25 });
+          ev.push({ type: 'QRS', t: t + 0.25, m: 'normal' });
+          prevQ = t + 0.25; t += rr;
+        } else if (c === 'A' || c === 'X') {
+          const pt = prevQ - pr + rr * (c === 'X' ? 0.5 : 0.62), d = c === 'X' ? 0.17 : 0.15;
+          ev.push({ type: 'P', t: pt, m: 'ectopicP', qrsT: pt + d });
+          ev.push({ type: 'QRS', t: pt + d, m: c === 'X' ? 'bbd' : 'normal', ectopic: true });
+          prevQ = pt + d; t = pt + rr * 1.03; // repos non compensateur : le nœud sinusal est remis à zéro
+        } else if (c === 'B') {
+          const pt = prevQ + 0.29; // très précoce, cachée dans l'onde T qu'elle déforme
+          ev.push({ type: 'P', t: pt, m: 'ectopicP', conducted: false });
+          t = pt + rr * 1.03;
+        } else if (c === 'J') {
+          const q = prevQ + rr * 0.66;
+          ev.push({ type: 'QRS', t: q, m: 'normal', ectopic: true });
+          ev.push({ type: 'P', t: q + 0.06, m: 'retro' });
+          prevQ = q; t = q + 0.06 + rr;
+        }
+      }
+      return ev;
+    };
+  }
+  // 2ᵉ morphologie d'ESV (foyer ventriculaire gauche : positive en V1, axe droit), pour les ESV polymorphes
+  const PVC2 = E.morph({
+    qrs: { comps: [E.C(0.04, 0.022, [-0.45, 0.5, 0.6]), E.C(0.1, 0.022, [-0.3, 0.3, 0.45])], dur: 0.15 },
+    t: { comps: [E.C(0, 0.06, [0.3, -0.3, -0.35], 0.045)] }, qtc: 0.44
+  });
 
   const sp = (rhythm, extra) => seed => Object.assign({ duration: 10, seed, rhythm }, extra || {});
 
@@ -681,6 +740,262 @@
       conduite: 'Vérifier les électrodes (rouge au bras droit, jaune au bras gauche) et refaire l’ECG.',
       retenir: 'DI tout négatif + V1–V6 normales = électrodes des bras inversées.',
       confond: ['rsn', 'necinf', 'hbag']
+    },
+
+    /* ---- FA et flutter : formes atypiques ---- */
+    {
+      id: 'fapetites', cat: 'atyp', title: 'FA à petites mailles', tags: ['Piège'],
+      short: 'Rythme irrégulier sans onde P, ligne de base presque plate : la fibrillation ne se voit qu’à l’irrégularité des RR.',
+      spec: sp(irregular({ min: 0.55, max: 1.15 }), { bg: [{ kind: 'af', amp: 0.3 }] }),
+      marks: [{ lead: 'R', f: 'window', t0: 0.2, t1: 3.2, label: 'Ligne de base quasi plate, RR irréguliers' }, { lead: 'V1', f: 'window', label: 'Ondes f à peine visibles' }],
+      criteres: ['RR irrégulièrement irréguliers', 'Aucune onde P organisée', 'Ondes f de très faible amplitude (< 0,5 mm), parfois invisibles sauf en V1', 'QRS fins'],
+      mecanisme: 'Même désorganisation atriale que dans toute FA, mais les fronts d’activation sont nombreux, petits et se compensent : la somme vectorielle est minime. Fréquent dans les FA anciennes, sur oreillettes dilatées et fibreuses.',
+      pieges: ['Prise pour une « absence d’activité atriale » ou un rythme jonctionnel : un rythme jonctionnel est régulier, la FA ne l’est pas', 'Prise pour une arythmie sinusale : chercher une P répétitive devant chaque QRS (absente ici)', 'Augmenter le gain à 20 mm/mV et regarder V1'],
+      conduite: 'Identique à toute FA : anticoagulation selon le CHA₂DS₂-VA, contrôle de la fréquence ou du rythme.',
+      retenir: 'Ligne de base plate n’élimine pas la FA : c’est l’irrégularité totale des RR sans P qui signe le diagnostic.',
+      confond: ['fa', 'arythmie', 'rja', 'fagrosses']
+    },
+    {
+      id: 'fagrosses', cat: 'atyp', title: 'FA à grosses mailles', tags: ['Piège', 'Concours'],
+      short: 'Grandes ondes f anarchiques, amples en V1 et DII, qui peuvent faire croire à un flutter.',
+      spec: sp(irregular({ min: 0.5, max: 1.1 }), { bg: [{ kind: 'af', amp: 2.8 }] }),
+      marks: [{ lead: 'V1', f: 'window', label: 'Ondes f amples, de forme variable' }, { lead: 'R', f: 'window', t0: 4, t1: 7, label: 'RR irréguliers' }],
+      criteres: ['Ondes f amples (> 1 mm), irrégulières en forme, en amplitude et en fréquence', 'Pas de ligne isoélectrique mais pas de régularité non plus', 'RR irrégulièrement irréguliers', 'Mieux vue en V1'],
+      mecanisme: 'Quelques gros fronts de fibrillation dominent l’oreillette (souvent oreillette dilatée, valvulopathie mitrale, FA récente) : leur vecteur est assez grand pour inscrire des ondes amples. Mais ils ne suivent aucun circuit fixe, contrairement au flutter.',
+      pieges: ['Ne pas conclure à un flutter : dans le flutter, les ondes F sont identiques et régulières (même intervalle F–F)', 'Mesurer plusieurs intervalles entre ondes atriales : constants = flutter, variables = FA', 'On parle parfois de « fibrillo-flutter » quand les deux coexistent'],
+      conduite: 'Celle de la FA. Une ETT recherche une valvulopathie mitrale (rétrécissement mitral : AVK et non AOD).',
+      retenir: 'Grosses ondes atriales irrégulières = FA ; régulières et identiques = flutter. Le compas tranche.',
+      confond: ['flutter', 'flutvar', 'fa', 'tam']
+    },
+    {
+      id: 'farapide', cat: 'atyp', title: 'FA à réponse ventriculaire rapide', tags: ['Piège', 'Concours'],
+      short: 'FA à environ 150/min : à cette vitesse l’irrégularité devient discrète et fait croire à une tachycardie régulière.',
+      spec: sp(irregular({ min: 0.3, max: 0.52 }), { bg: [{ kind: 'af', amp: 1 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 2, label: 'Mesurer ce RR…' }, { lead: 'R', f: 'rr', which: 5, label: '… puis celui-ci : différents' }],
+      criteres: ['Tachycardie à QRS fins, 130–180/min', 'RR irréguliers (écarts de 40 à 200 ms, à mesurer au compas)', 'Pas d’onde P ; ondes f peu visibles entre des QRS rapprochés', 'Sous-décalage ST possible, fonctionnel'],
+      mecanisme: 'Le nœud AV reçoit 400 à 600 influx par minute et en laisse passer beaucoup, surtout sous catécholamines (fièvre, sepsis, déshydratation, hyperthyroïdie). Le filtrage reste aléatoire : l’irrégularité persiste mais se resserre.',
+      pieges: ['Prise pour une TRIN ou un flutter 2:1 : mesurer 6 à 10 RR successifs', 'L’adénosine n’arrête pas une FA : elle ralentit transitoirement et démasque les ondes f', 'Chercher le déclencheur avant de « freiner » une FA rapide compensatrice (sepsis, hypovolémie)'],
+      conduite: 'Mauvaise tolérance (choc, OAP, ischémie) : cardioversion électrique synchronisée. Sinon contrôle de la fréquence : bêtabloquant, ou diltiazem si FEVG conservée, digoxine ou amiodarone si insuffisance cardiaque. Anticoagulation selon CHA₂DS₂-VA.',
+      retenir: 'Tachycardie à QRS fins « presque régulière » : mesurer les RR. Irréguliers = FA rapide.',
+      confond: ['trin', 'flut21', 'tachy', 'fa']
+    },
+    {
+      id: 'falente', cat: 'atyp', title: 'FA à réponse ventriculaire lente', tags: ['Piège'],
+      short: 'FA autour de 40/min : longues pauses irrégulières, faire chercher un médicament ou une maladie du nœud AV.',
+      spec: sp(irregular({ min: 1.15, max: 2.0 }), { bg: [{ kind: 'af', amp: 1 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 1, label: 'RR long et variable' }, { lead: 'V1', f: 'window', label: 'Ondes f' }],
+      criteres: ['FC < 50/min, RR irréguliers', 'Ondes f, pas d’onde P', 'Pauses parfois > 2–3 s', 'QRS fins (sinon chercher un trouble de conduction associé)'],
+      mecanisme: 'Le nœud AV filtre trop : freinateurs (bêtabloquant, inhibiteur calcique, digoxine, amiodarone), hyperkaliémie, sujet âgé avec conduction AV dégénérative.',
+      pieges: ['Une FA lente et devenue régulière = BAV complet (échappement) jusqu’à preuve du contraire', 'Ne pas confondre avec une bradycardie sinusale irrégulière : pas de P ici'],
+      conduite: 'Revoir les traitements freinateurs, doser kaliémie et digoxinémie. Pauses symptomatiques sans cause réversible : stimulateur cardiaque (syndrome bradycardie-tachycardie).',
+      retenir: 'FA lente = chercher un freinateur ou une hyperkaliémie ; FA lente régulière = BAV complet.',
+      confond: ['fareg', 'brady', 'bav3', 'fapetites']
+    },
+    {
+      id: 'fareg', cat: 'atyp', title: 'FA régularisée (FA + BAV complet)', tags: ['Piège', 'Concours'],
+      short: 'Ondes f de fibrillation mais RR parfaitement réguliers et lents : les ventricules sont commandés par un échappement.',
+      spec: sp(regularQRS({ rr: 1.36, start: 0.35 }), { bg: [{ kind: 'af', amp: 1.1 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 0, label: 'RR fixe 1360 ms' }, { lead: 'R', f: 'rr', which: 3, label: 'RR identique' }, { lead: 'V1', f: 'window', label: 'Ondes f persistantes' }],
+      criteres: ['Ondes f de FA sur la ligne de base', 'RR strictement réguliers, fréquence 35–50/min', 'QRS fins (échappement jonctionnel) ou larges (échappement ventriculaire)', 'Une FA ne devient jamais régulière d’elle-même'],
+      mecanisme: 'Aucun influx atrial ne franchit plus le nœud AV (BAV complet) : un foyer d’échappement jonctionnel ou ventriculaire prend la commande, à sa propre fréquence, fixe. Cause classique : intoxication digitalique, mais aussi dégénérescence de la conduction ou hyperkaliémie.',
+      pieges: ['Penser « FA bien ralentie » et augmenter les freinateurs serait une faute', 'Une FA régulière rapide (≈ 70–130/min) évoque une tachycardie jonctionnelle digitalique'],
+      conduite: 'Arrêt de la digoxine, digoxinémie, kaliémie. Anticorps antidigoxine si intoxication grave. Atropine/isoprénaline ou entraînement électrosystolique si mal toléré ; stimulateur définitif si pas de cause réversible.',
+      retenir: 'FA + RR réguliers lents = BAV complet. Premier réflexe : digoxine et potassium.',
+      confond: ['falente', 'bav3', 'rja', 'brady']
+    },
+    {
+      id: 'fabb', cat: 'atyp', title: 'FA avec bloc de branche', tags: ['Piège', 'Concours'],
+      short: 'Tachycardie irrégulière à QRS larges de morphologie constante : FA conduite sur un bloc de branche gauche.',
+      spec: sp(irregular({ min: 0.42, max: 0.95, m: 'bbg' }), { bg: [{ kind: 'af', amp: 1 }] }),
+      marks: [{ lead: 'V1', f: 'qrs', label: 'QS large (aspect BBG)' }, { lead: 'R', f: 'window', t0: 0.3, t1: 3.4, label: 'RR irréguliers' }, { lead: 'V6', f: 'qrs', label: 'R exclusif, crocheté' }],
+      criteres: ['RR irrégulièrement irréguliers, pas d’onde P', 'QRS larges (≥ 120 ms), tous de même morphologie, typique de BBG ou BBD', 'Fréquence en général < 200/min', 'Un ECG antérieur montre souvent le même bloc en rythme sinusal'],
+      mecanisme: 'L’influx de la FA descend normalement jusqu’au His, puis une branche bloquée oblige l’activation à passer de myocyte à myocyte d’un ventricule à l’autre : QRS large. La morphologie est fixe, car le chemin est toujours le même.',
+      pieges: ['Une tachycardie à QRS larges irrégulière a 3 explications : FA + bloc de branche, FA pré-excitée (QRS de largeur variable, très rapide) et TV polymorphe', 'Dans la FA pré-excitée les QRS changent de forme d’un battement à l’autre et les RR peuvent être < 250 ms'],
+      conduite: 'Comparer avec un ECG antérieur. Si morphologie de bloc typique et constante : prise en charge de la FA. En cas de doute : traiter comme une TV, éviter les freinateurs nodaux.',
+      retenir: 'QRS larges irréguliers de forme constante = FA + bloc de branche ; de forme changeante et très rapides = FA pré-excitée.',
+      confond: ['fapx', 'tv', 'bbg', 'fa']
+    },
+    {
+      id: 'flut21', cat: 'atyp', title: 'Flutter 2:1 masqué (150/min)', tags: ['Piège', 'Concours'],
+      short: 'Tachycardie régulière à QRS fins à 150/min : une onde F sur deux se cache dans le QRS ou l’onde T.',
+      spec: sp(flutterVar({ off: 0.05, per: 0.2, delay: 0.26, ratio: [2] }), { bg: [{ kind: 'flutter', period: 0.2, offset: 0.05 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 1, label: 'RR 400 ms = 150/min' }, { lead: 'II', f: 'window', label: 'F entre les QRS, l’autre dans la T' }, { lead: 'V1', f: 'window', label: 'Activité atriale régulière' }],
+      criteres: ['Fréquence ventriculaire fixe autour de 150/min (300 ÷ 2)', 'RR rigoureusement fixes, ne varient pas avec l’effort ou le temps', 'Onde « P » visible entre les QRS, une deuxième cachée dans le QRS ou la T', 'Dents de scie en DII–DIII–aVF difficiles à reconnaître à cette fréquence'],
+      mecanisme: 'Le circuit de flutter tourne à 300/min. Le nœud AV, réfractaire, laisse passer une onde sur deux : le ventricule bat exactement à la moitié de la fréquence atriale.',
+      pieges: ['Diagnostic le plus souvent manqué : on lit une tachycardie sinusale ou une TRIN', 'Une fréquence de 150/min qui ne bouge pas pendant des heures doit faire penser au flutter', 'Manœuvre vagale ou adénosine : le bloc augmente transitoirement (4:1) et les dents de scie apparaissent'],
+      conduite: 'Démasquer par manœuvre vagale ou adénosine sous scope. Anticoagulation comme la FA. Cardioversion électrique ou stimulation atriale ; ablation de l’isthme cavo-tricuspide (traitement de référence du flutter typique).',
+      retenir: 'Régulier à 150/min = flutter 2:1 jusqu’à preuve du contraire.',
+      confond: ['tachy', 'trin', 'ta', 'farapide']
+    },
+    {
+      id: 'flutvar', cat: 'atyp', title: 'Flutter à conduction variable', tags: ['Piège'],
+      short: 'Dents de scie régulières mais conduction 2:1, 3:1, 4:1 qui change : rythme ventriculaire irrégulier, faux air de FA.',
+      spec: sp(flutterVar({ off: 0.05, per: 0.2, delay: 0.26, ratio: [2, 4, 3, 2, 4, 4, 3, 2, 4] }), { bg: [{ kind: 'flutter', period: 0.2, offset: 0.05 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 0, label: '2:1' }, { lead: 'R', f: 'rr', which: 1, label: '4:1' }, { lead: 'R', f: 'rr', which: 2, label: '3:1' }, { lead: 'II', f: 'window', label: 'Dents de scie régulières' }],
+      criteres: ['Ondes F régulières à ~300/min, identiques entre elles', 'RR irréguliers mais multiples de l’intervalle F–F (400, 600, 800 ms)', 'Absence de ligne isoélectrique en DII–DIII–aVF'],
+      mecanisme: 'Le circuit de flutter tourne toujours à la même vitesse. Seul le nœud AV varie la proportion d’ondes qu’il conduit (bloc de Wenckebach dans le nœud, tonus vagal) : les RR sont irréguliers mais « quantifiés ».',
+      pieges: ['RR irréguliers ≠ FA : regarder l’activité atriale, régulière ici', 'Les RR ne prennent que quelques valeurs fixes, toutes multiples de l’intervalle F–F'],
+      conduite: 'Celle du flutter : anticoagulation, contrôle de la fréquence, cardioversion, ablation de l’isthme cavo-tricuspide.',
+      retenir: 'RR irréguliers « par paliers » + activité atriale régulière = flutter à conduction variable, pas FA.',
+      confond: ['fa', 'fagrosses', 'flutter', 'tam']
+    },
+    {
+      id: 'flut11', cat: 'atyp', title: 'Flutter 1:1 (QRS larges)', tags: ['Urgence vitale', 'Piège'],
+      short: 'Chaque onde F est conduite : tachycardie régulière à 250/min, QRS élargis par aberration, simule une TV.',
+      spec: sp(flutterVar({ off: 0.04, per: 0.24, delay: 0.2, ratio: [1], m: 'bbd' }), { bg: [{ kind: 'flutter', period: 0.24, offset: 0.04 }] }),
+      marks: [{ lead: 'R', f: 'rr', which: 2, label: 'RR 240 ms = 250/min' }, { lead: 'V1', f: 'qrs', label: 'QRS larges (aberration)' }],
+      criteres: ['Tachycardie régulière très rapide, 220–300/min', 'QRS souvent larges par aberration de conduction (fréquence-dépendante)', 'Activité atriale noyée dans les QRS', 'Contexte : antiarythmique de classe IC (flécaïnide) sans freinateur, effort, hyperthyroïdie, pré-excitation'],
+      mecanisme: 'Les antiarythmiques de classe IC ralentissent le circuit de flutter (de 300 à 220–250/min) : le nœud AV, qui bloquait à 300, devient capable de tout conduire. La fréquence ventriculaire double brutalement.',
+      pieges: ['Impossible à distinguer d’une TV sur un seul tracé : traiter comme une TV', 'D’où la règle : la flécaïnide s’associe toujours à un freinateur nodal (bêtabloquant)'],
+      conduite: 'Urgence : choc électrique synchronisé si mauvaise tolérance (fréquent). Arrêt de la classe IC. Ablation de l’isthme ensuite.',
+      retenir: 'Flécaïnide sans bêtabloquant → flutter 1:1 à QRS larges, mortel. Choc électrique.',
+      confond: ['tv', 'travanti', 'fapx', 'flut21']
+    },
+    {
+      id: 'fluthor', cat: 'atyp', title: 'Flutter typique horaire', tags: ['Concours'],
+      short: 'Même circuit que le flutter typique, parcouru dans l’autre sens : ondes F positives en DII–DIII–aVF, négatives en V1.',
+      spec: sp(flutterVar({ off: 0.05, per: 0.2, delay: 0.26, ratio: [4] }), { bg: [{ kind: 'flutter', period: 0.2, offset: 0.05, v: [0.02, -0.22, 0.12] }] }),
+      marks: [{ lead: 'II', f: 'window', label: 'F positives en inférieur' }, { lead: 'V1', f: 'window', label: 'F négatives en V1' }, { lead: 'R', f: 'rr', which: 0, label: '4:1 → 75/min' }],
+      criteres: ['Activité atriale régulière à ~300/min sans ligne isoélectrique', 'Ondes F larges et positives (souvent crochetées) en DII, DIII, aVF', 'Ondes F négatives en V1 (inverse du flutter antihoraire)', 'Conduction AV 2:1 à 4:1'],
+      mecanisme: 'La macro-réentrée tourne autour de l’anneau tricuspide dans le sens horaire : l’oreillette droite est activée de bas en haut côté septal… dans l’ordre inverse. Le vecteur atrial change de sens, la polarité des ondes F s’inverse.',
+      pieges: ['Ne pas le classer « flutter atypique » : le circuit passe toujours par l’isthme cavo-tricuspide', 'Peut être confondu avec une tachycardie atriale à P positives : l’absence de ligne isoélectrique tranche'],
+      conduite: 'Identique au flutter typique : anticoagulation, contrôle de la fréquence, ablation de l’isthme cavo-tricuspide, très efficace.',
+      retenir: 'Flutter typique : antihoraire = F négatives en inférieur ; horaire = F positives en inférieur. Même isthme, même ablation.',
+      confond: ['flutter', 'flutatyp', 'ta']
+    },
+
+    /* ---- Extrasystoles : types et formes ---- */
+    {
+      id: 'esvbig', cat: 'es', title: 'ESV bigéminées (bigéminisme)', tags: ['Fréquent', 'Concours'],
+      short: 'Une ESV après chaque battement sinusal : rythme couplé, pouls lent et parfois irrégulier à la palpation.',
+      spec: sp(ectopy({ pattern: 'NV', hr: 76 })),
+      marks: [{ lead: 'R', f: 'rr', which: 0, label: 'Couplage fixe' }, { lead: 'R', f: 'rr', which: 1, label: 'Repos compensateur' }, { lead: 'R', f: 'qrs', which: 'pvc', label: 'ESV' }],
+      criteres: ['Alternance stricte : 1 battement sinusal, 1 ESV', 'ESV larges, de même morphologie, avec un intervalle de couplage fixe', 'Repos compensateur après chaque ESV', 'Groupement par paires des QRS'],
+      mecanisme: 'Chaque battement sinusal « déclenche » l’ESV suivante, par réentrée locale ou post-dépolarisation : le couplage est donc fixe. Le cycle long qui suit l’ESV favorise à son tour l’ESV suivante (« règle du bigéminisme »).',
+      pieges: ['Le pouls compte souvent la moitié de la fréquence (ESV précoces peu éjectives) : déficit pulsatile, fausse bradycardie', 'Chez un patient sous digoxine : intoxication digitalique jusqu’à preuve du contraire', 'Hypokaliémie, ischémie, hypoxie à rechercher'],
+      conduite: 'Kaliémie, magnésémie, digoxinémie, ECG d’effort ou échographie selon le terrain. Sur cœur sain et peu symptomatique : abstention, réduction des excitants. Très fréquentes (> 10–15 % des battements) : risque de cardiomyopathie rythmique, bêtabloquant ou ablation.',
+      retenir: 'Bigéminisme = 1 sinusal + 1 ESV. Sous digoxine : intoxication digitalique.',
+      confond: ['esvtrig', 'esabig', 'esv', 'bav2m2']
+    },
+    {
+      id: 'esvtrig', cat: 'es', title: 'ESV trigéminées (trigéminisme)', tags: ['Fréquent'],
+      short: 'Une ESV tous les trois battements : 2 sinusaux, 1 ESV, de façon répétée.',
+      spec: sp(ectopy({ pattern: 'NNV', hr: 74 })),
+      marks: [{ lead: 'R', f: 'qrs', which: 'pvc', label: 'ESV' }, { lead: 'R', f: 'rr', which: 2, label: 'Repos compensateur' }, { lead: 'R', f: 'window', t0: 0.15, t1: 2.7, label: 'Groupe de 3' }],
+      criteres: ['Motif répétitif : 2 battements sinusaux puis 1 ESV', 'ESV larges, monomorphes, couplage fixe', 'Repos compensateur', 'Variante : quadrigéminisme (3 sinusaux + 1 ESV)'],
+      mecanisme: 'Même mécanisme que le bigéminisme, avec une ESV déclenchée un battement sur trois. Attention, dans la littérature anglo-saxonne « trigeminy » désigne parfois aussi 1 sinusal + 2 ESV.',
+      pieges: ['Ne pas compter un doublet (2 ESV de suite) comme un trigéminisme', 'Groupement des QRS par 3 : peut évoquer un BAV de Wenckebach 3:2 sur un tracé trop petit'],
+      conduite: 'Même bilan que le bigéminisme : électrolytes, médicaments, cardiopathie sous-jacente.',
+      retenir: 'Trigéminisme = 2 sinusaux + 1 ESV, répété. Le compter n’a de valeur que pour décrire la densité des ESV.',
+      confond: ['esvbig', 'esvcouplet', 'bav2m1']
+    },
+    {
+      id: 'esvcouplet', cat: 'es', title: 'Doublets d’ESV', tags: ['Concours'],
+      short: 'Deux ESV consécutives : forme répétitive, plus péjorative que les ESV isolées.',
+      spec: sp(ectopy({ pattern: 'NNNN2', hr: 72, lead: 1 })),
+      marks: [{ lead: 'R', f: 'qrs', which: 'pvc', label: '2 ESV de suite' }, { lead: 'R', f: 'window', t0: 3.4, t1: 5.4, label: 'Doublet puis pause' }],
+      criteres: ['2 ESV consécutives (doublet ou couplet)', 'Souvent de même morphologie, à intervalle court (≈ 350–450 ms)', '3 ESV ou plus à > 100/min = salve de TV (non soutenue si < 30 s)'],
+      mecanisme: 'Le foyer ou le circuit ventriculaire réussit à se réactiver une fois avant que le nœud sinusal ne reprenne la main : c’est le premier degré de la répétitivité, étape vers la tachycardie ventriculaire.',
+      pieges: ['Ne pas sous-estimer : sur cardiopathie (infarctus, FEVG basse), c’est un marqueur de risque rythmique', 'Un doublet d’ESA avec aberration peut ressembler à un doublet d’ESV : chercher une P prématurée'],
+      conduite: 'Bilan de cardiopathie (échographie, ischémie), correction K⁺/Mg²⁺, Holter. Bêtabloquant si cardiopathie.',
+      retenir: 'Classification : isolées < bigéminées < doublets < salves (TVNS) < TV soutenue.',
+      confond: ['tvns', 'esvbig', 'tv']
+    },
+    {
+      id: 'tvns', cat: 'es', title: 'Salve d’ESV (TV non soutenue)', tags: ['Concours', 'Urgence'],
+      short: 'Une salve de 6 complexes ventriculaires rapides qui s’arrête spontanément, puis reprise du rythme sinusal.',
+      spec: sp(ectopy({ pattern: 'NNNN3NNNNNNNNNNNNNN', hr: 70, run: 6, runRR: 0.36 })),
+      marks: [{ lead: 'R', f: 'window', t0: 3.3, t1: 5.8, label: 'Salve de 6 ESV à 165/min' }, { lead: 'R', f: 'qrs', which: 'pvc', label: '1ʳᵉ ESV' }],
+      criteres: ['≥ 3 complexes ventriculaires consécutifs à > 100/min', 'Durée < 30 s, arrêt spontané, sans retentissement hémodynamique (TVNS)', 'Complexes larges, en général monomorphes', 'Rythme sinusal de base de part et d’autre'],
+      mecanisme: 'Le même mécanisme que la TV (réentrée autour d’une cicatrice, foyer automatique) s’amorce puis s’épuise : le circuit finit par rencontrer du tissu réfractaire.',
+      pieges: ['Sur cœur sain (ex. TV infundibulaire) souvent bénigne ; sur cardiopathie, risque de mort subite', 'Une salve de QRS larges irréguliers et de forme variable évoque une TV polymorphe : chercher un QT long ou une ischémie'],
+      conduite: 'Scope, K⁺ > 4, Mg²⁺. Rechercher ischémie et cardiopathie (échographie, coronarographie). Bêtabloquant. Discussion d’un défibrillateur implantable selon la FEVG.',
+      retenir: 'TVNS = ≥ 3 ESV à > 100/min durant < 30 s. Elle signe surtout la cardiopathie sous-jacente.',
+      confond: ['tv', 'esvcouplet', 'tdp']
+    },
+    {
+      id: 'esvpoly', cat: 'es', title: 'ESV polymorphes', tags: ['Concours'],
+      short: 'ESV de deux morphologies différentes : au moins deux foyers ventriculaires.',
+      spec: sp(ectopy({ pattern: 'NNVNNW', hr: 72 }), { morphs: { pvc2: PVC2 } }),
+      marks: [{ lead: 'R', f: 'qrs', which: 'pvc', label: 'ESV forme 1' }, { lead: 'R', f: 'qrs', which: 'pvc2', label: 'ESV forme 2' }],
+      criteres: ['ESV de morphologies différentes dans une même dérivation', 'Intervalles de couplage souvent différents', 'Distinguer de la fusion (forme intermédiaire entre QRS sinusal et ESV)'],
+      mecanisme: 'Chaque foyer a son propre point de départ : le vecteur de dépolarisation part d’un endroit différent, d’où une forme différente. Ici une ESV d’allure BBG (ventricule droit) et une ESV d’allure BBD (ventricule gauche).',
+      pieges: ['Plus péjoratives que les ESV monomorphes : traduisent souvent une cardiopathie, une hypokaliémie ou une intoxication digitalique', 'Une ESV bizarre peut aussi être une ESA aberrante : chercher la P prématurée'],
+      conduite: 'Bilan étiologique complet : ionogramme, digoxinémie, ischémie, échographie.',
+      retenir: 'Polymorphes = plusieurs foyers = plus inquiétantes que des ESV monomorphes.',
+      confond: ['esv', 'esaaberr', 'esvbig']
+    },
+    {
+      id: 'esvrt', cat: 'es', title: 'ESV précoce « R sur T »', tags: ['Urgence', 'Concours'],
+      short: 'ESV si précoce qu’elle tombe sur le sommet de l’onde T précédente, en période vulnérable.',
+      spec: sp(ectopy({ pattern: 'NNNR', hr: 78 })),
+      marks: [{ lead: 'R', f: 't', which: 2, label: 'T du battement précédent' }, { lead: 'R', f: 'qrs', which: 'pvc', label: 'ESV sur la T' }],
+      criteres: ['ESV dont le début coïncide avec l’onde T du battement précédent', 'Intervalle de couplage très court (< 400 ms, < QT)', 'Indice de précocité RR′/QT < 1'],
+      mecanisme: 'Au sommet de l’onde T, les cellules ventriculaires sont en cours de récupération à des degrés différents (période vulnérable). Une stimulation à ce moment peut trouver un tissu à moitié réfractaire et amorcer une réentrée : TV polymorphe ou FV.',
+      pieges: ['Phénomène redouté à la phase aiguë d’un infarctus, sur QT long et en hypokaliémie', 'Sur QT long, l’association pause + ESV R sur T déclenche les torsades de pointes'],
+      conduite: 'Scope, corriger K⁺ et Mg²⁺, traiter l’ischémie, arrêter les médicaments allongeant le QT. Bêtabloquant si ischémie.',
+      retenir: 'R sur T = ESV en période vulnérable : risque de TV/FV, surtout sur infarctus ou QT long.',
+      confond: ['esv', 'tdp', 'qtlong']
+    },
+    {
+      id: 'esvinterp', cat: 'es', title: 'ESV interpolées', tags: ['Piège'],
+      short: 'ESV glissée entre deux battements sinusaux, sans pause : le rythme de base n’est pas décalé.',
+      spec: sp(ectopy({ pattern: 'NNI', hr: 56 })),
+      marks: [{ lead: 'R', f: 'qrs', which: 'pvc', label: 'ESV interpolée' }, { lead: 'R', f: 'pr', which: 3, label: 'PR suivant allongé' }],
+      criteres: ['ESV entre deux battements sinusaux conduits, sans repos compensateur', 'Survient sur rythme sinusal lent', 'PR du battement suivant souvent allongé'],
+      mecanisme: 'L’ESV survient assez tôt pour que la P sinusale suivante trouve le nœud AV sorti de sa période réfractaire. L’influx de l’ESV a pénétré le nœud en rétrograde sans le traverser : conduction cachée, d’où le PR suivant un peu plus long.',
+      pieges: ['Ne pas compter l’ESV interpolée dans la fréquence sinusale', 'Le PR allongé du battement suivant n’est pas un BAV 1'],
+      conduite: 'Celle des ESV : bénignes sur cœur sain, bilan si nombreuses.',
+      retenir: 'Interpolée = ESV sans pause sur rythme lent ; PR suivant allongé par conduction cachée.',
+      confond: ['esv', 'bav1', 'esvbig']
+    },
+    {
+      id: 'esabig', cat: 'es', title: 'ESA bigéminées', tags: ['Fréquent'],
+      short: 'Une ESA après chaque battement sinusal : QRS fins groupés par paires, P prématurée déformée.',
+      spec: sp(ectopy({ pattern: 'NA', hr: 72 })),
+      marks: [{ lead: 'R', f: 'p', which: 'ectopic', label: 'P prématurées' }, { lead: 'R', f: 'rr', which: 1, label: 'Repos non compensateur' }],
+      criteres: ['Alternance battement sinusal / ESA', 'P prématurée de morphologie différente, QRS fin', 'Pause qui suit l’ESA plus courte que 2 RR (non compensatrice)', 'QRS groupés par 2'],
+      mecanisme: 'Un foyer atrial se décharge après chaque battement sinusal. Il dépolarise le nœud sinusal, qui repart à zéro : la pause est égale à un cycle sinusal seulement (non compensatrice).',
+      pieges: ['Groupement par paires : peut évoquer un BAV 2 de type Wenckebach 3:2 ; ici aucune P n’est bloquée', 'Si les ESA bigéminées sont bloquées, le pouls est lent : fausse bradycardie sinusale'],
+      conduite: 'Le plus souvent bénignes. Limiter excitants, corriger hypokaliémie ; surveiller la survenue d’une FA.',
+      retenir: 'Bigéminisme atrial = 1 sinusal + 1 ESA ; P prématurée et pause non compensatrice.',
+      confond: ['esvbig', 'bav2m1', 'esa', 'arythmie']
+    },
+    {
+      id: 'esabloq', cat: 'es', title: 'ESA bloquées', tags: ['Piège', 'Concours'],
+      short: 'P prématurée cachée dans l’onde T, non suivie de QRS : fausse pause sinusale ou faux BAV.',
+      spec: sp(ectopy({ pattern: 'NNNB', hr: 74 })),
+      marks: [{ lead: 'R', f: 'p', which: 'blocked', label: 'P bloquée dans la T' }, { lead: 'R', f: 'rr', which: 2, label: 'Pause' }],
+      criteres: ['Pause inattendue dans un rythme sinusal', 'Onde T précédant la pause déformée (bosse, crochetage) par une P prématurée', 'Pas de QRS après cette P', 'PR des battements conduits normal et constant'],
+      mecanisme: 'L’ESA est si précoce que le nœud AV est encore réfractaire : elle n’est pas conduite. Elle remet pourtant le nœud sinusal à zéro, d’où la pause.',
+      pieges: ['Cause la plus fréquente de pause sur un tracé : avant de parler de bloc sino-atrial ou de BAV, comparer toutes les ondes T', 'Un BAV 2 Mobitz II a des P à intervalles réguliers ; ici la P bloquée est prématurée'],
+      conduite: 'Bénin. Aucune stimulation cardiaque n’est indiquée. Réduction des excitants.',
+      retenir: 'Pause + T déformée juste avant = ESA bloquée, pas un BAV.',
+      confond: ['bav2m2', 'brady', 'esa', 'bav2m1']
+    },
+    {
+      id: 'esaaberr', cat: 'es', title: 'ESA conduite avec aberration', tags: ['Piège', 'Concours'],
+      short: 'ESA précoce conduite avec un aspect de bloc de branche droit : QRS large précédé d’une P prématurée.',
+      spec: sp(ectopy({ pattern: 'NNNX', hr: 70 })),
+      marks: [{ lead: 'R', f: 'p', which: 'ectopic', label: 'P prématurée' }, { lead: 'R', f: 'qrs', which: 'bbd', label: 'QRS aberrant (BBD)' }, { lead: 'V1', f: 'qrs', label: 'rsR′' }],
+      criteres: ['P prématurée visible (souvent dans la T précédente)', 'QRS élargi, le plus souvent aspect de BBD (rsR′ en V1)', 'Repos non compensateur', 'Phénomène d’Ashman : ESA courte après un cycle long'],
+      mecanisme: 'La branche droite a la période réfractaire la plus longue. Une ESA très précoce la trouve encore réfractaire : l’influx descend par la branche gauche seule, aspect de bloc de branche droit transitoire. Plus le cycle précédent est long, plus la réfractarité est longue (phénomène d’Ashman).',
+      pieges: ['Confusion classique avec une ESV : chercher la P prématurée avant le QRS large', 'Aspect triphasique rsR′ en V1 = aberration ; QRS monophasique ou concordance = plutôt ventriculaire'],
+      conduite: 'Celle des ESA. Pas d’antiarythmique ventriculaire.',
+      retenir: 'QRS large prématuré précédé d’une P prématurée, aspect BBD = ESA aberrante, pas une ESV.',
+      confond: ['esv', 'esvpoly', 'bbd', 'esa']
+    },
+    {
+      id: 'esj', cat: 'es', title: 'Extrasystoles jonctionnelles', tags: [],
+      short: 'QRS fin prématuré sans P devant, avec une P rétrograde juste après (négative en inférieur).',
+      spec: sp(ectopy({ pattern: 'NNNJ', hr: 70 })),
+      marks: [{ lead: 'R', f: 'p', which: 'retro', label: 'P rétrograde après le QRS' }, { lead: 'II', f: 'p', which: 'retro', label: 'P négative' }],
+      criteres: ['QRS prématuré, fin, identique aux QRS de base', 'Pas de P avant le QRS (ou P négative en DII–DIII–aVF avec PR < 120 ms)', 'P rétrograde collée au QRS ou juste après', 'Repos le plus souvent non compensateur'],
+      mecanisme: 'Un foyer de la jonction AV (nœud ou His) se décharge. L’influx descend normalement vers les ventricules (QRS fin) et remonte en même temps vers les oreillettes, qui se dépolarisent de bas en haut : P négative en inférieur.',
+      pieges: ['Une ESA basse peut donner le même aspect avec PR court : distinction sans enjeu pratique', 'Une ESJ avec aberration donne un QRS large'],
+      conduite: 'Bénignes. Rechercher une intoxication digitalique si nombreuses.',
+      retenir: 'QRS fin prématuré sans P devant, P rétrograde après = extrasystole jonctionnelle.',
+      confond: ['esa', 'esv', 'rja']
     }
   ];
 

@@ -5,8 +5,8 @@
 <meta name="description" content="Plateforme interactive pour comprendre et lire l'électrocardiogramme : machine ECG, modèle mental, méthode de lecture, atlas de tracés et entraînement.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=13">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@300..700&family=Overpass+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="css/app.css?v=38">
 
 <header class="top">
   <div class="wrap top-in">
@@ -15,12 +15,13 @@
       <span>Onde par onde</span>
     </a>
     <nav class="tabs" aria-label="Ateliers">
-      <a href="#machine" data-view="machine"><span class="tn">1</span>La machine</a>
-      <a href="#modele" data-view="modele"><span class="tn">2</span>Du cœur au tracé</a>
-      <a href="#methode" data-view="methode"><span class="tn">3</span>Méthode</a>
-      <a href="#atlas" data-view="atlas"><span class="tn">4</span>Atlas</a>
-      <a href="#quiz" data-view="quiz"><span class="tn">5</span>Entraînement</a>
-      <a href="#supra" data-view="supra"><span class="tn">6</span>Supraventriculaire</a>
+      <a href="#machine" data-view="machine"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M6 11h3l1.5-3 2 6 1.5-3H18"/><path d="M8 20h8"/></svg></span><span class="tl">La machine</span><span class="ts" aria-hidden="true">Machine</span></a>
+      <a href="#modele" data-view="modele"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C6 16.5 3 13 3 9.3 3 6.4 5.2 4.3 7.8 4.3c1.8 0 3.3 1 4.2 2.4.9-1.4 2.4-2.4 4.2-2.4 2.6 0 4.8 2.1 4.8 5 0 3.7-3 7.2-9 11.2z"/><path d="M7.5 11h2.5l1-2 1.5 4 1-2H17"/></svg></span><span class="tl">Du cœur au tracé</span><span class="ts" aria-hidden="true">Cœur</span></a>
+      <a href="#methode" data-view="methode"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11"/><path d="M4.5 17.5h2v2h-2z"/></svg></span><span class="tl">Méthode</span><span class="ts" aria-hidden="true">Méthode</span></a>
+      <a href="#atlas" data-view="atlas"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 3.5 4.5v13c4 0 6.5.5 8.5 2 2-1.5 4.5-2 8.5-2v-13c-4 0-6.5.5-8.5 2z"/><path d="M12 6.5v13"/></svg></span><span class="tl">Atlas</span><span class="ts" aria-hidden="true">Atlas</span></a>
+      <a href="#quiz" data-view="quiz"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="tl">Entraînement</span><span class="ts" aria-hidden="true">Quiz</span></a>
+      <a href="#supra" data-view="supra"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 9A7 7 0 1 0 19 13.5"/><path d="M19.5 4.5V9H15"/><path d="M9 12h1.5l1-2 1.5 4 1-2H15"/></svg></span><span class="tl">Supraventriculaire</span><span class="ts" aria-hidden="true">Supra</span></a>
+      <a href="#cas" data-view="cas"><span class="tn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M12 9v6M9 12h6"/></svg></span><span class="tl">Cas cliniques</span><span class="ts" aria-hidden="true">Cas</span></a>
     </nav>
   </div>
 </header>
@@ -29,60 +30,81 @@
   <!-- ============ 1. MACHINE ============ -->
   <section class="view" id="view-machine">
     <div class="wrap">
-      <div class="intro">
-        <p class="eyebrow">Atelier 1 · L’appareil</p>
+      <div class="intro wing-plate">
+        <span class="wp-tile" aria-hidden="true">1</span>
+        <div class="wp-text">
         <h1>Comprendre l’ECG, onde par onde</h1>
-        <p class="lede">L’électrocardiographe mesure, à la surface de la peau, des différences de potentiel de l’ordre du millivolt créées par le cœur. Choisissez un patient, tournez le sélecteur de dérivation et regardez le tracé s’imprimer.</p>
+        <p class="lede">L’électrocardiographe mesure, à la surface de la peau, des différences de potentiel de l’ordre du millivolt créées par le cœur. Choisissez un patient, tournez le sélecteur de dérivation et regardez le tracé s’imprimer.</p></div>
       </div>
 
       <div class="bench">
+        <div class="bench-main">
         <div class="device">
           <div class="dev-head">
             <span class="dev-brand">CARDIO·12</span>
-            <span class="dev-model">Électrocardiographe 12 dérivations</span>
+            <span class="dev-model">Électrocardiographe 12 dérivations · enregistrement simultané</span>
             <span class="leds"><i class="led on" title="Secteur"></i><i class="led pulse" title="Patient connecté"></i></span>
           </div>
           <div class="dev-body">
-            <div class="screen">
-              <canvas id="mon" aria-label="Moniteur : trois dérivations en temps réel"></canvas>
-              <div class="hud">
-                <div class="hr"><span class="heart" id="monHeart" aria-hidden="true">♥</span><b id="monHR">--</b><small>/min</small></div>
-                <div class="hud-meta" id="monMeta"></div>
+            <div class="bezel">
+              <div class="screen">
+                <div class="scr-top">
+                  <span class="scr-id">Patient simulé · <b id="monCase"></b></span>
+                  <span class="scr-clock num" id="monClock"></span>
+                  <div class="hr"><span class="heart" id="monHeart" aria-hidden="true">♥</span><b id="monHR">--</b><small>/min</small></div>
+                </div>
+                <canvas id="mon" aria-label="Écran : 12 dérivations simultanées et bande de rythme en temps réel"></canvas>
+                <div class="scr-bot"><div class="hud-meta" id="monMeta"></div></div>
+              </div>
+              <div class="softkeys" role="group" aria-label="Touches de l’appareil">
+                <button class="key" id="kRun" aria-pressed="true">Pause</button>
+                <button class="key" id="kCal">Étalon 1 mV</button>
+                <button class="key" id="kFilter" aria-pressed="true">Filtre 50 Hz</button>
+                <button class="key" id="kArtef" aria-pressed="false">Artéfacts</button>
+                <button class="key" id="kSound" aria-pressed="false">Bip QRS</button>
+                <button class="key" id="kHeartSound" aria-pressed="false">Bruits du cœur</button>
               </div>
             </div>
             <div class="panel">
-              <div class="knob-wrap">
-                <svg id="knob" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Sélecteur de dérivation (flèches gauche et droite)"></svg>
-                <span class="ctl-label">Dérivation</span>
+              <div class="deck knob-wrap">
+                <svg id="knob" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Sélecteur de la dérivation de rythme (flèches gauche et droite)"></svg>
+                <span class="ctl-label">Dérivation de rythme</span>
               </div>
-              <div class="ctl-grid">
-                <label class="prog"><span class="ctl-label">Patient simulé</span><select id="mRhythm"></select></label>
+              <div class="deck ctl-grid">
+                <label class="prog lcd"><span class="ctl-label">Patient simulé</span><select id="mRhythm"></select></label>
                 <div class="ctl"><span class="ctl-label">Vitesse du papier</span>
-                  <div class="seg" id="spd"><button data-v="25" aria-pressed="true">25 mm/s</button><button data-v="50" aria-pressed="false">50 mm/s</button></div></div>
+                  <div class="seg hw" id="spd"><button data-v="25" aria-pressed="true">25 mm/s</button><button data-v="50" aria-pressed="false">50 mm/s</button></div></div>
                 <div class="ctl"><span class="ctl-label">Amplitude</span>
-                  <div class="seg" id="gain"><button data-v="5" aria-pressed="false">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20" aria-pressed="false">20 mm/mV</button></div></div>
-                <div class="keys">
-                  <button class="key" id="kRun" aria-pressed="true">Pause</button>
-                  <button class="key" id="kCal">Étalonnage 1 mV</button>
-                  <button class="key" id="kFilter" aria-pressed="true">Filtre 50 Hz</button>
-                  <button class="key" id="kArtef" aria-pressed="false">Artéfacts</button>
-                  <button class="key" id="kSound" aria-pressed="false">Bip QRS</button>
-                </div>
+                  <div class="seg hw" id="gain"><button data-v="5" aria-pressed="false">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20" aria-pressed="false">20 mm/mV</button></div></div>
               </div>
             </div>
           </div>
           <div class="printer">
-            <canvas id="strip" aria-label="Papier imprimé"></canvas>
+            <div class="pr-bar">
+              <span class="pr-led" aria-hidden="true"></span>
+              <span class="pr-name">Imprimante thermique · papier millimétré</span>
+              <button class="key pr-key" id="kPrint" type="button">Imprimer l’ECG 12 dérivations</button>
+            </div>
+            <div class="pr-paper"><canvas id="strip" aria-label="Papier thermique : la dérivation de rythme s’imprime en continu"></canvas></div>
           </div>
-          <p class="lead-info" id="leadInfo"></p>
+          <div class="lead-plate" id="leadInfo" aria-live="polite"></div>
+        </div>
+
+        <section class="printout" id="printout" hidden aria-label="ECG 12 dérivations imprimé">
+          <header class="pt-head" id="ptHead"></header>
+          <div class="scroll-x"><div id="printPaper"></div></div>
+          <p class="hint">Glissez sur le tracé pour mesurer un intervalle (ms, fréquence) ou une amplitude (mV).</p>
+        </section>
         </div>
 
         <div class="patient">
           <div class="patient-head">
             <h2>Le patient et ses 10 électrodes</h2>
-            <p class="muted">Touchez une électrode pour voir sa position.</p>
+            <p class="muted">Touchez une électrode pour voir sa position. La flèche jaune montre l’axe de la dérivation affichée.</p>
+            <div class="seg sm" id="pView" role="group" aria-label="Vue du patient"><button data-v="3d" aria-pressed="true">Patient 3D</button><button data-v="svg" aria-pressed="false">Schéma</button></div>
           </div>
-          <svg id="patientSvg" viewBox="0 0 360 470" role="group" aria-label="Schéma du patient et des électrodes"></svg>
+          <div id="patient3dBox"></div>
+          <svg hidden id="patientSvg" viewBox="0 0 360 470" role="group" aria-label="Schéma du patient et des électrodes"></svg>
           <div class="elec-card" id="elecCard" aria-live="polite"></div>
           <button class="key wide" id="kSwap" aria-pressed="false">Inverser bras droit / bras gauche</button>
           <p class="swap-note" id="swapNote" hidden>Électrodes inversées : DI devient entièrement négatif et aVR positif, mais V1 à V6 ne changent pas. Regardez DI sur le moniteur.</p>
@@ -125,15 +147,23 @@
   <!-- ============ 2. MODÈLE MENTAL ============ -->
   <section class="view" id="view-modele" hidden>
     <div class="wrap">
-      <div class="intro">
-        <p class="eyebrow">Atelier 2 · Le modèle mental</p>
+      <div class="intro wing-plate">
+        <span class="wp-tile" aria-hidden="true">2</span>
+        <div class="wp-text">
         <h2 class="h1">Du cœur au tracé</h2>
-        <p class="lede">Une onde de l’ECG est l’ombre du vecteur électrique du cœur projetée sur l’axe d’une dérivation. Suivez l’influx du nœud sinusal au réseau de Purkinje, au ralenti, et regardez chaque onde naître.</p>
+        <p class="lede">Une onde de l’ECG est l’ombre du vecteur électrique du cœur projetée sur l’axe d’une dérivation. Suivez l’influx du nœud sinusal au réseau de Purkinje, au ralenti, et regardez chaque onde naître.</p></div>
       </div>
       <div class="mm-grid">
         <div class="card mm-heart">
-          <svg id="heartSvg" viewBox="-96 0 600 440" role="img" aria-label="Cœur en coupe avec le système de conduction et le vecteur électrique instantané"></svg>
-          <div class="mm-legend">
+          <div class="seg sm mm-views" id="mmView" role="group" aria-label="Vue du cœur"><button data-v="3d" aria-pressed="true">Cœur 3D</button><button data-v="coupe" aria-pressed="false">Coupe et vecteur</button></div>
+          <div id="mm3d"></div>
+          <svg hidden id="heartSvg" viewBox="-96 0 600 440" role="img" aria-label="Cœur en coupe avec le système de conduction et le vecteur électrique instantané"></svg>
+          <div class="mm-legend" id="mmLegend3d">
+            <span><i class="sw act"></i>Onde de dépolarisation</span>
+            <span><i class="sw cond"></i>Tissu de conduction</span>
+            <span><i class="sw neg"></i>Repolarisation</span>
+          </div>
+          <div class="mm-legend" id="mmLegend" hidden>
             <span><i class="sw act"></i>Myocarde dépolarisé</span>
             <span><i class="sw vec"></i>Vecteur instantané</span>
             <span><i class="sw pos"></i>Projection vers la dérivation (onde +)</span>
@@ -159,7 +189,6 @@
       <div class="vlab">
         <div class="vlab-head">
           <div>
-            <p class="eyebrow">Laboratoire des vecteurs</p>
             <h3 id="vlabTitle">Faites tourner l’axe du QRS</h3>
             <p class="muted">Faites glisser la flèche dans le plan frontal (DI à aVF) ou horizontal (V1 à V6). Les 12 dérivations se recalculent.</p>
           </div>
@@ -183,10 +212,11 @@
   <!-- ============ 3. MÉTHODE ============ -->
   <section class="view" id="view-methode" hidden>
     <div class="wrap">
-      <div class="intro">
-        <p class="eyebrow">Atelier 3 · La méthode</p>
+      <div class="intro wing-plate">
+        <span class="wp-tile" aria-hidden="true">3</span>
+        <div class="wp-text">
         <h2 class="h1">Lire un ECG en 10 étapes</h2>
-        <p class="lede">Toujours dans le même ordre, sur chaque tracé, même quand le diagnostic saute aux yeux. C’est l’ordre qui évite de rater le deuxième diagnostic.</p>
+        <p class="lede">Toujours dans le même ordre, sur chaque tracé, même quand le diagnostic saute aux yeux. C’est l’ordre qui évite de rater le deuxième diagnostic.</p></div>
       </div>
       <div class="method">
         <ol class="steps" id="steps"></ol>
@@ -229,9 +259,10 @@
   <!-- ============ 4. ATLAS ============ -->
   <section class="view" id="view-atlas" hidden>
     <div class="wrap">
-      <div class="intro compact">
-        <p class="eyebrow">Atelier 4 · L’atlas</p>
-        <h2 class="h1"><span id="atlasCount">45</span> tracés commentés</h2>
+      <div class="intro compact wing-plate">
+        <span class="wp-tile" aria-hidden="true">4</span>
+        <div class="wp-text">
+        <h2 class="h1"><span id="atlasCount">66</span> tracés commentés</h2></div>
       </div>
       <div class="atlas">
         <aside class="atlas-nav">
@@ -255,9 +286,10 @@
   <!-- ============ 5. QUIZ ============ -->
   <section class="view" id="view-quiz" hidden>
     <div class="wrap">
-      <div class="intro compact">
-        <p class="eyebrow">Atelier 5 · L’entraînement</p>
-        <h2 class="h1">Quel est votre diagnostic ?</h2>
+      <div class="intro compact wing-plate">
+        <span class="wp-tile" aria-hidden="true">5</span>
+        <div class="wp-text">
+        <h2 class="h1">Quel est votre diagnostic ?</h2></div>
       </div>
       <div class="quiz-bar">
         <div class="stats">
@@ -282,23 +314,25 @@
   <!-- ============ 6. SUPRAVENTRICULAIRE ============ -->
   <section class="view" id="view-supra" hidden>
     <div class="wrap">
-      <div class="intro">
-        <p class="eyebrow">Atelier 6 · Troubles du rythme supraventriculaires</p>
+      <div class="intro wing-plate">
+        <span class="wp-tile" aria-hidden="true">6</span>
+        <div class="wp-text">
         <h2 class="h1">Au-dessus du faisceau de His</h2>
-        <p class="lede">Une arythmie est supraventriculaire quand elle naît au-dessus de la bifurcation du faisceau de His (nœud sinusal, oreillettes, jonction AV) ou quand elle emprunte une voie accessoire. Le QRS reste fin, sauf en cas de bloc de branche, d’aberration ou de pré-excitation.</p>
+        <p class="lede">Une arythmie est supraventriculaire quand elle naît au-dessus de la bifurcation du faisceau de His (nœud sinusal, oreillettes, jonction AV) ou quand elle emprunte une voie accessoire. Le QRS reste fin, sauf en cas de bloc de branche, d’aberration ou de pré-excitation.</p></div>
       </div>
 
       <!-- A. carte des mécanismes -->
       <section class="sv-block" aria-labelledby="svMapTitle">
         <div class="sv-head">
-          <p class="eyebrow">1 · Carte des mécanismes</p>
-          <h3 id="svMapTitle">D’où part l’arythmie, quel circuit elle emprunte</h3>
+          <h3 id="svMapTitle"><span class="sec-n" aria-hidden="true">1</span>D’où part l’arythmie, quel circuit elle emprunte</h3>
           <p class="muted">Choisissez un trouble. Le cœur et le tracé DII avancent ensemble, au ralenti : à chaque instant, vous voyez d’où part l’influx, par où il passe et quelle onde il inscrit.</p>
         </div>
         <div class="sv-lab card">
           <div class="sv-groups" id="svGroups" role="group" aria-label="Choisir un trouble du rythme"></div>
           <div class="sv-stage" id="svStage">
             <figure class="sv-heart">
+              <div class="seg sm sv-views" id="svView" role="group" aria-label="Vue du cœur"><button data-v="2d" aria-pressed="true">Coupe anatomique</button><button data-v="3d" aria-pressed="false">Cœur 3D</button></div>
+              <div id="sv3d" hidden></div>
               <svg id="svHeart" viewBox="-56 0 506 400" role="img" aria-label="Cœur en coupe : l’onde de dépolarisation et l’influx avancent en même temps que le tracé"></svg>
               <figcaption class="sv-legend">
                 <span><i class="sw act"></i>Dépolarisation</span>
@@ -334,8 +368,7 @@
       <!-- B. position de la P -->
       <section class="sv-block" aria-labelledby="svRpTitle">
         <div class="sv-head">
-          <p class="eyebrow">2 · Où est l’onde P ?</p>
-          <h3 id="svRpTitle">L’intervalle RP sépare les tachycardies régulières à QRS fins</h3>
+          <h3 id="svRpTitle"><span class="sec-n" aria-hidden="true">2</span>L’intervalle RP sépare les tachycardies régulières à QRS fins</h3>
           <p class="muted">On mesure du début du QRS au début de la P rétrograde qui suit. Le seuil de 70 ms et la comparaison RP / PR orientent le mécanisme.</p>
         </div>
         <div class="seg" id="svRpSeg" role="group" aria-label="Type de tachycardie"></div>
@@ -358,8 +391,7 @@
       <!-- C. adénosine -->
       <section class="sv-block" aria-labelledby="svAdoTitle">
         <div class="sv-head">
-          <p class="eyebrow">3 · Le test à l’adénosine</p>
-          <h3 id="svAdoTitle">Bloquer le nœud AV quelques secondes pour démasquer le mécanisme</h3>
+          <h3 id="svAdoTitle"><span class="sec-n" aria-hidden="true">3</span>Bloquer le nœud AV quelques secondes pour démasquer le mécanisme</h3>
           <p class="muted">Si le nœud AV fait partie du circuit, la tachycardie s’arrête. S’il n’en fait pas partie, l’activité atriale continue et apparaît dans les pauses.</p>
         </div>
         <div class="sv-ado-bar">
@@ -374,8 +406,7 @@
       <!-- D. algorithme -->
       <section class="sv-block" aria-labelledby="svAlgoTitle">
         <div class="sv-head">
-          <p class="eyebrow">4 · Algorithme</p>
-          <h3 id="svAlgoTitle">Devant une tachycardie, quatre questions</h3>
+          <h3 id="svAlgoTitle"><span class="sec-n" aria-hidden="true">4</span>Devant une tachycardie, quatre questions</h3>
           <p class="muted">Répondez à partir du tracé. Touchez une étape déjà franchie pour revenir en arrière.</p>
         </div>
         <ol class="sv-trail" id="svTrail" aria-label="Réponses déjà données"></ol>
@@ -385,8 +416,7 @@
       <!-- E. synthèse -->
       <section class="sv-block" aria-labelledby="svTabTitle">
         <div class="sv-head">
-          <p class="eyebrow">5 · Synthèse</p>
-          <h3 id="svTabTitle">Toutes les arythmies supraventriculaires</h3>
+          <h3 id="svTabTitle"><span class="sec-n" aria-hidden="true">5</span>Toutes les arythmies supraventriculaires</h3>
         </div>
         <div class="sv-table-wrap"><table class="sv-table" id="svTable"></table></div>
       </section>
@@ -394,8 +424,7 @@
       <!-- F. recommandations -->
       <section class="sv-block" aria-labelledby="svRecoTitle">
         <div class="sv-head">
-          <p class="eyebrow">6 · Recommandations ESC</p>
-          <h3 id="svRecoTitle">Ce qui a changé</h3>
+          <h3 id="svRecoTitle"><span class="sec-n" aria-hidden="true">6</span>Ce qui a changé</h3>
         </div>
         <div class="sv-recos">
           <article class="tool">
@@ -439,18 +468,58 @@
       </section>
     </div>
   </section>
+
+  <!-- ============ 7. CAS CLINIQUES ============ -->
+  <section class="view" id="view-cas" hidden>
+    <div class="wrap">
+      <div class="intro compact wing-plate">
+        <span class="wp-tile" aria-hidden="true">7</span>
+        <div class="wp-text">
+        <h2 class="h1"><span id="ccCount">18</span> patients, un tracé chacun</h2>
+        <p class="lede">Lisez le contexte, analysez l’ECG, posez le diagnostic. La correction donne la lecture pas à pas et la conduite à tenir.</p></div>
+      </div>
+      <div class="atlas">
+        <aside class="atlas-nav">
+          <label class="sr" for="ccSelect">Choisir un cas clinique</label>
+          <select id="ccSelect" class="atlas-select"></select>
+          <div id="ccList" class="atlas-list"></div>
+        </aside>
+        <div class="atlas-main">
+          <header class="case-head" id="ccHead"></header>
+          <div class="cc-patient" id="ccPatient"></div>
+          <div class="toolbar" id="ccTools"></div>
+          <div class="scroll-x"><div id="ccPaper"></div></div>
+          <p class="hint">Glissez sur le tracé pour mesurer un intervalle (ms, fréquence) ou une amplitude (mV).</p>
+          <div class="quiz-q">
+            <p class="cc-q">Quel est votre diagnostic ?</p>
+            <div class="choices" id="ccChoices"></div>
+            <div class="feedback" id="ccAnswer" hidden aria-live="polite"></div>
+            <div class="cc-nav"><button class="btn ghost" id="ccPrev">Cas précédent</button><button class="btn" id="ccNext">Cas suivant</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
-<footer class="foot"><div class="wrap"><p>Tracés générés par un modèle dipolaire du cœur à visée pédagogique : ils reproduisent les critères diagnostiques, pas la variabilité d’un vrai patient. Outil d’apprentissage, pas de diagnostic.</p></div></footer>
+<footer class="foot"><div class="wrap"><p>Tracés simulés : modèle dipolaire du cœur, ils reproduisent les critères diagnostiques. Tracés de vrais patients : <a href="https://physionet.org/content/ptb-xl/1.0.3/" target="_blank" rel="noopener">PTB-XL 1.0.3</a> (Wagner et al., Sci Data 2020 ; PhysioNet), licence CC BY 4.0. Outil d’apprentissage, pas de diagnostic.</p><p id="heartCredit">Modèle 3D du cœur : BodyParts3D, © The Database Center for Life Science, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC Attribution 4.0 International</a>. Modèle modifié : conversion en glTF, sélection et regroupement des structures cardiaques, recentrage et mise à l’échelle.</p></div></footer>
 
-<script charset="utf-8" src="js/engine.js?v=13"></script>
-<script charset="utf-8" src="js/cases.js?v=13"></script>
-<script charset="utf-8" src="js/paper.js?v=13"></script>
-<script charset="utf-8" src="js/chat.js?v=13"></script>
-<script charset="utf-8" src="js/machine.js?v=13"></script>
-<script charset="utf-8" src="js/heart.js?v=13"></script>
-<script charset="utf-8" src="js/method.js?v=13"></script>
-<script charset="utf-8" src="js/atlas.js?v=13"></script>
-<script charset="utf-8" src="js/heartsim.js?v=13"></script>
-<script charset="utf-8" src="js/supra.js?v=13"></script>
-<script charset="utf-8" src="js/app.js?v=13"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script charset="utf-8" src="js/engine.js?v=38"></script>
+<script charset="utf-8" src="js/cases.js?v=38"></script>
+<script charset="utf-8" src="js/sound.js?v=38"></script>
+<script charset="utf-8" src="js/paper.js?v=38"></script>
+<script charset="utf-8" src="js/chat.js?v=38"></script>
+<script charset="utf-8" src="js/machine.js?v=38"></script>
+<script charset="utf-8" src="js/heart.js?v=38"></script>
+<script charset="utf-8" src="js/method.js?v=38"></script>
+<script charset="utf-8" src="js/atlas.js?v=38"></script>
+<script charset="utf-8" src="js/heartsim.js?v=38"></script>
+<script charset="utf-8" src="js/supra.js?v=38"></script>
+<script charset="utf-8" src="js/clinic.js?v=38"></script>
+<script charset="utf-8" src="js/real.js?v=38"></script>
+<script charset="utf-8" src="js/app.js?v=38"></script>
+<script type="module" src="js/heart3d.js?v=38"></script>
+<script type="module" src="js/patient3d.js?v=38"></script>

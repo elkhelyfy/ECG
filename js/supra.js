@@ -9,7 +9,7 @@
   const papers = [];
 
   function strip(host, speed) {
-    const p = new root.Paper(host, { layout: 'strip', leads: ['II'], rowH: 30 });
+    const p = new root.Paper(host, { layout: 'strip', leads: ['II'], rowH: 30, sound: host.id !== 'svMapPaper' });
     if (speed) p.speed = speed;
     p.annot = true;
     papers.push(p);
@@ -58,6 +58,36 @@
     mapPaper.set(data, onStrip(c.marks));
     sim.load(c, data, mapPaper);
   }
+  /* cœur 3D de la carte des mécanismes : même instant que la coupe et le curseur sur DII */
+  let h3d = null;
+  const lastBefore = (list, t) => { let r = null; for (const e of list) { if (e.t <= t) r = e; else break; } return r; };
+  function drive3D(t, S) {
+    if (!h3d || $('sv3d').hidden) return;
+    const p = lastBefore(S.P, t), q = lastBefore(S.Q, t), bg = S.bg && S.bg.kind;
+    const o = {
+      tA: p ? t - p.t + 0.02 : 9, tV: q ? t - q.t + 0.18 : 9, clock: t,
+      retro: p && (/^retro/.test(p.m) || p.m === 'atrialP') ? 1 : 0,
+      pre: q && /preex|wpw/.test(q.m) ? 1 : 0,
+      vk: q && q.dur ? Math.max(1, q.dur / 0.09) : 1,
+      af: bg === 'af' ? 1 : 0, flut: /flutter/.test(bg || '') ? 1 : 0,
+      flutPh: bg && S.bg.period ? (((t - (S.bg.offset || 0)) / S.bg.period) % 1 + 1) % 1 : 0
+    };
+    if (o.af || o.flut) o.tA = 9;
+    h3d.setState(o);
+  }
+  function setup3D() {
+    const seg = $('svView'), box = $('sv3d');
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const three = b.dataset.v === '3d';
+      seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      box.hidden = !three; $('svHeart').toggleAttribute('hidden', three); // attribut : .hidden n'existe pas sur un SVG
+      if (three && !h3d) {
+        const make = () => { h3d = root.Heart3D.create(box, { plates: false }); sim.frame(); };
+        if (root.Heart3D) make(); else window.addEventListener('heart3d:ready', make, { once: true });
+      } else sim.frame();
+    });
+  }
   function initMap() {
     $('svGroups').innerHTML = MAP.map(g => `<div class="sv-group"><p class="a-cat">${g.label}</p><div class="sv-picks">${
       g.items.map(id => `<button class="sv-pick" data-id="${id}" aria-pressed="false">${SHORT[id]}</button>`).join('')}</div></div>`).join('');
@@ -65,8 +95,10 @@
     mapPaper = strip($('svMapPaper'));
     sim = root.HeartSim.create($('svHeart'), {
       stage: $('svStage'), phases: $('svPhases'), caption: $('svCaption'), transport: $('svTransport'),
-      play: $('svPlay'), prev: $('svPrev'), next: $('svNext'), speed: $('svSpeed'), scrub: $('svScrub'), time: $('svTime')
+      play: $('svPlay'), prev: $('svPrev'), next: $('svNext'), speed: $('svSpeed'), scrub: $('svScrub'), time: $('svTime'),
+      onFrame: drive3D
     });
+    setup3D();
     pickMap('trin');
   }
 

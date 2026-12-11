@@ -15,13 +15,39 @@
   const FOCI = { ectopicP: [300, 150], atrialP: [176, 172], mat3: [92, 112] };
   const VFOCI = { pvc: [318, 318], vt: [318, 318], paced: [232, 372] };
   const BOX = { A: [60, 52, 384, 200], V: [52, 214, 388, 394] };
+  // coupe frontale « 4 cavités » : parois épaisses du VG, VD en croissant autour du septum, auricules, gros vaisseaux
   const SHAPE = {
-    ra: 'M60 122 C60 74 100 50 140 52 C185 54 210 86 212 126 C213 160 207 186 203 200 L70 200 C62 178 59 150 60 122 Z',
-    la: 'M228 122 C226 82 262 58 306 58 C350 58 382 86 384 126 C385 160 379 186 373 200 L236 200 C231 178 229 150 228 122 Z',
-    vent: 'M52 214 L388 214 C392 292 338 360 250 394 C152 366 50 300 52 214 Z',
-    rvc: 'M80 230 L198 230 C203 282 213 330 224 360 C150 336 84 292 80 230 Z',
-    lvc: 'M240 230 L362 230 C360 286 322 336 262 364 C256 322 246 282 240 230 Z'
+    ra: 'M66 132 C60 100 72 70 100 60 C112 56 124 55 136 57 C170 63 200 88 208 124 C213 152 210 180 205 200 L74 200 C67 180 64 156 66 132 Z',
+    la: 'M232 124 C231 90 256 64 294 59 C338 55 376 80 382 120 C386 154 381 182 375 200 L238 200 C233 178 232 152 232 124 Z',
+    vent: 'M52 212 L390 212 C398 278 372 346 312 386 C296 396 276 398 258 390 C162 352 52 296 52 212 Z',
+    rvc: 'M80 230 L204 230 C206 272 214 312 226 344 C206 350 172 334 140 310 C104 284 84 260 80 230 Z',
+    lvc: 'M242 230 L364 230 C368 280 348 330 306 364 C290 374 276 372 270 358 C256 320 246 280 242 230 Z'
   };
+  const ANATOMY = `
+    <path class="hs-vessel hs-art" d="M224 212 C222 150 224 74 234 44 C244 16 278 6 312 10 C340 14 354 32 356 48 L334 54 C330 38 314 30 296 30 C272 30 260 46 258 72 C254 122 256 170 258 212 Z"/>
+    <path class="hs-vessel hs-pulm" d="M270 70 C274 48 290 36 312 36 C330 36 344 46 350 60 L336 66 C330 56 322 52 312 52 C298 52 288 62 286 76 Z"/>
+    <path class="hs-vessel hs-vein" d="M100 0 C100 22 104 42 110 60 L136 60 C130 40 128 20 130 0 Z"/>
+    <path class="hs-vessel hs-vein" d="M70 186 C54 194 40 206 28 222 L50 232 C56 220 66 210 78 204 Z"/>
+    <path class="hs-vessel hs-pv" d="M380 104 L414 96 L416 112 L382 120 Z"/><path class="hs-vessel hs-pv" d="M380 150 L414 148 L414 164 L379 166 Z"/>
+    <path class="hs-muscle" d="M72 96 C54 88 46 70 58 58 C70 48 88 54 98 62 Z"/>
+    <path class="hs-muscle" d="M372 96 C392 92 404 76 396 64 C388 56 372 62 364 74 Z"/>`;
+  const INNER = `
+    <path class="hs-septa" d="M212 66 C222 108 224 160 220 206 L232 206 C236 160 234 108 226 66 Z"/>
+    <ellipse class="hs-fossa" cx="222" cy="140" rx="5" ry="13"/>
+    <path class="hs-valve" d="M88 212 C98 236 112 244 126 236 M200 212 C190 238 174 246 160 236"/>
+    <path class="hs-valve" d="M248 212 C258 238 274 246 290 236 M360 212 C350 240 330 248 314 238"/>
+    <path class="hs-chord" d="M126 236 L150 296 M160 236 L152 296 M290 236 L298 318 M314 238 L304 318"/>
+    <path class="hs-pap" d="M140 306 C144 292 160 290 164 302 C160 312 146 314 140 306 Z"/>
+    <path class="hs-pap" d="M288 330 C292 314 310 312 314 324 C310 336 294 338 288 330 Z"/>
+    <path class="hs-band" d="M214 300 C192 304 164 298 140 284"/>`;
+  const ANAT_LAB = `
+    <text class="hs-lab sm" x="138" y="14">VCS</text><text class="hs-lab sm" x="4" y="246">VCI</text>
+    <text class="hs-lab sm" x="196" y="28" text-anchor="end">aorte</text><text class="hs-lab sm" x="358" y="40">tronc pulmonaire</text>
+    <text class="hs-lab sm" x="420" y="134" text-anchor="end" dx="26">VP</text>
+    <text class="hs-lab sm" x="34" y="66" text-anchor="end">auricule D</text><text class="hs-lab sm" x="404" y="96">auricule G</text>
+    <text class="hs-lab sm" x="226" y="120" text-anchor="middle">fosse ovale</text>
+    <text class="hs-lab sm" x="70" y="226" text-anchor="end">tricuspide</text><text class="hs-lab sm" x="384" y="226">mitrale</text>
+    <text class="hs-lab sm" x="168" y="318">pilier</text><text class="hs-lab sm" x="112" y="276" text-anchor="end">bande modératrice</text>`;
   const ROUTE = {
     tract: 'M118 64 C140 112 182 150 214 197',
     retro: 'M214 197 C204 168 172 140 140 120',
@@ -73,10 +99,13 @@
         <clipPath id="hsClipA"><path d="${SHAPE.ra}"/><path d="${SHAPE.la}"/></clipPath>
         <clipPath id="hsClipV"><path clip-rule="evenodd" d="${SHAPE.vent} ${SHAPE.rvc} ${SHAPE.lvc}"/></clipPath>
         <marker id="hsArr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path class="hs-arrow" d="M1 1 L9 5 L1 9 z"/></marker>
+        <radialGradient id="hsMyo" cx="42%" cy="38%" r="72%"><stop offset="0" class="hs-g0"/><stop offset="0.7" class="hs-g1"/><stop offset="1" class="hs-g2"/></radialGradient>
+        <linearGradient id="hsArt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hs-a0"/><stop offset="1" class="hs-a1"/></linearGradient>
+        <linearGradient id="hsVen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hs-v0"/><stop offset="1" class="hs-v1"/></linearGradient>
         <pattern id="hsHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V5" class="hs-hatch"/></pattern>
       </defs>
       <g visibility="hidden" id="hsRoutes"></g>
-      <path class="hs-vessel" d="M98 0 H132 V60 H98 Z"/>
+      ${ANATOMY}
       <path class="hs-muscle" d="${SHAPE.ra}"/><path class="hs-muscle" d="${SHAPE.la}"/>
       <path class="hs-muscle" d="${SHAPE.vent}"/><path class="hs-cav" d="${SHAPE.rvc}"/><path class="hs-cav" d="${SHAPE.lvc}"/>
       <g clip-path="url(#hsClipA)">
@@ -89,11 +118,13 @@
       </g>
       <path class="hs-outline atrium" d="${SHAPE.ra}"/><path class="hs-outline atrium" d="${SHAPE.la}"/>
       <path class="hs-outline" d="${SHAPE.vent}"/><path class="hs-outline thin" d="${SHAPE.rvc}"/><path class="hs-outline thin" d="${SHAPE.lvc}"/>
+      ${INNER}
       <path class="hs-ring" d="M44 207 H396"/>
       <path class="hs-limit" d="M-52 240 H400"/>
       <text class="hs-zone" x="-52" y="233">↑ SUPRA</text><text class="hs-zone" x="-52" y="254">↓ VENTRIC.</text>
       <text class="hs-cavlab" x="72" y="98">OD</text><text class="hs-cavlab" x="244" y="96">OG</text>
-      <text class="hs-cavlab" x="110" y="286">VD</text><text class="hs-cavlab" x="272" y="258">VG</text>
+      <text class="hs-cavlab" x="110" y="262">VD</text><text class="hs-cavlab" x="300" y="278">VG</text>
+      ${ANAT_LAB}
       <path class="hs-tract" d="M118 64 C172 70 204 124 214 197"/><path class="hs-tract" d="${ROUTE.tract}"/>
       <path class="hs-tract" d="M118 64 C92 132 150 188 214 197"/><path class="hs-tract" d="M128 60 C200 40 262 50 324 74"/>
       <path class="hs-cond" d="M214 197 L219 238"/>
@@ -267,6 +298,9 @@
       setTxt('a', aTxt); setTxt('v', vTxt);
       if (!S.scrubbing) ui.scrub.value = Math.round(t * 1000);
       ui.time.textContent = t.toFixed(2).replace('.', ',') + ' s';
+      if (ui.onFrame) ui.onFrame(t, S);
+      if (S.sound && S.playing && root.HeartSound && S.prevT != null) root.HeartSound.crossing(S.beats, S.prevT, t, S.span);
+      S.prevT = t;
       if (S.paper && S.paper.g && S.head) {
         const x = (9 + t * S.paper.speed) * S.paper.g.k;
         S.head.style.transform = `translateX(${x.toFixed(1)}px)`;
@@ -302,6 +336,7 @@
       frame();
     }
     ui.play.addEventListener('click', () => setPlaying(!S.playing));
+    if (root.HeartSound) ui.transport.append(root.HeartSound.toggle(on => { S.sound = on; }));
     ui.prev.addEventListener('click', () => step(-1));
     ui.next.addEventListener('click', () => step(1));
     ui.speed.innerHTML = [['0.1', '×0,1'], ['0.25', '×0,25'], ['0.5', '×0,5'], ['1', '×1']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === '0.25'}">${l}</button>`).join('');
@@ -316,7 +351,8 @@
     // le curseur suit la largeur du papier quand la fenêtre change, même en pause
     // on observe le SVG lui-même : sur téléphone, le conteneur de la scène passe en display: contents et n'a plus de boîte
     new ResizeObserver(() => frame()).observe(svg);
-    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); else { cancelAnimationFrame(raf); raf = 0; } }).observe(svg);
+    // on observe la figure entière : en vue 3D la coupe SVG est masquée, la simulation doit continuer à tourner
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); else { cancelAnimationFrame(raf); raf = 0; } }).observe(svg.closest('figure') || svg);
 
     function load(c, data, paper) {
       S.data = data;
@@ -324,6 +360,7 @@
       S.Q = data.events.filter(e => e.type === 'QRS').sort((a, b) => a.t - b.t);
       S.bg = (data.bg || []).find(b => /af|flutter/.test(b.kind)) || null;
       S.cfg = CFG[c.id] || {};
+      S.beats = root.HeartSound ? root.HeartSound.beatsOf(data) : []; S.prevT = null;
       S.circ = S.cfg.circuit ? CIRCUIT[S.cfg.circuit] : null;
       delete routes.circ;
       routesG.querySelectorAll('path').forEach(p => { if (!Object.values(routes).some(r => r.el === p)) p.remove(); });

@@ -1,0 +1,261 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-11T01:03:44",
+ "title": "Design System: Onde par onde",
+ "extensions": {
+  "colorMeta": {
+   "signage-navy": {
+    "role": "primary",
+    "displayName": "Signage Navy",
+    "canonical": "#0e2a47",
+    "tonalRamp": [
+     "#06131f",
+     "#0e2a47",
+     "#1d3d61",
+     "#33577d",
+     "#56789a",
+     "#86a0b9",
+     "#bccbd8",
+     "#e6edf2"
+    ]
+   },
+   "annotation-yellow": {
+    "role": "secondary",
+    "displayName": "Annotation Yellow",
+    "canonical": "#ffc72c",
+    "tonalRamp": [
+     "#3d2c00",
+     "#6b4d00",
+     "#9a7000",
+     "#cc9600",
+     "#ffc72c",
+     "#ffd666",
+     "#ffe59e",
+     "#fff4d6"
+    ]
+   },
+   "wing-coeur": {
+    "role": "tertiary",
+    "displayName": "Aile Cœur",
+    "canonical": "#c8102e",
+    "tonalRamp": [
+     "#2e0409",
+     "#5c0814",
+     "#8a0c20",
+     "#c8102e",
+     "#e0485f",
+     "#ec8191",
+     "#f5b8c1",
+     "#fbe6e9"
+    ]
+   },
+   "corridor": {
+    "role": "neutral",
+    "displayName": "Corridor",
+    "canonical": "#e9eeec",
+    "tonalRamp": [
+     "#1f2624",
+     "#3b4644",
+     "#5e6b68",
+     "#85928f",
+     "#aeb9b6",
+     "#cfd8d5",
+     "#e9eeec",
+     "#f6f8f7"
+    ]
+   },
+   "ecg-paper": {
+    "role": "neutral",
+    "displayName": "ECG Paper",
+    "canonical": "#fff5f3",
+    "tonalRamp": [
+     "#3d1f1c",
+     "#7a3b36",
+     "#b85c55",
+     "#e58f88",
+     "#f6c9c3",
+     "#fbe0dc",
+     "#fff5f3",
+     "#fffbfa"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "display": {
+    "displayName": "Display",
+    "purpose": "Wing plate titles."
+   },
+   "headline": {
+    "displayName": "Headline",
+    "purpose": "Case and panel titles."
+   },
+   "title": {
+    "displayName": "Title",
+    "purpose": "Section titles."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Reading text."
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "Control labels and category tags."
+   },
+   "measure": {
+    "displayName": "Measure",
+    "purpose": "Measured values only."
+   }
+  },
+  "shadows": [
+   {
+    "name": "device",
+    "value": "0 16px 36px -24px rgba(14,42,71,0.55)",
+    "purpose": "ECG device body only."
+   },
+   {
+    "name": "key",
+    "value": "0 2px 0 rgba(14,42,71,0.3)",
+    "purpose": "Physical keys on the device."
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease-out",
+    "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "purpose": "Controls, arrow plate nudge."
+   },
+   {
+    "name": "wing-flood",
+    "value": "GSAP clip-path inset 100%→0, expo.inOut 0.7s, contents expo.out stagger 0.06s",
+    "purpose": "Entering a workshop; skipped under reduced motion."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "lg",
+    "value": "1100px"
+   },
+   {
+    "name": "md",
+    "value": "900px"
+   },
+   {
+    "name": "sm",
+    "value": "680px"
+   },
+   {
+    "name": "xs",
+    "value": "420px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Wing Plate",
+   "kind": "custom",
+   "refersTo": "wing-plate",
+   "description": "Opens each workshop in its wing colour.",
+   "html": "<div class=\"ds-wing\"><span class=\"ds-tile\">2</span><div><h2>Du cœur au tracé</h2><p>Suivez l’influx du nœud sinusal au réseau de Purkinje.</p></div></div>",
+   "css": ".ds-wing{display:grid;grid-template-columns:auto 1fr;gap:18px;background:#c8102e;color:#fff;border-radius:6px;padding:20px 22px;font-family:Signika,sans-serif}.ds-wing h2{margin:0;font-size:2rem;font-weight:700}.ds-wing p{margin:6px 0 0}.ds-tile{width:56px;height:56px;border-radius:6px;background:#fff;color:#c8102e;display:grid;place-items:center;font:700 2rem Signika,sans-serif}"
+  },
+  {
+   "name": "Route Tab",
+   "kind": "nav",
+   "refersTo": "route-tab",
+   "description": "Corridor sign in the navy route strip.",
+   "html": "<nav class=\"ds-route\"><a href=\"#\"><span>1</span>La machine</a><a href=\"#\" aria-current=\"page\"><span>2</span>Du cœur au tracé</a></nav>",
+   "css": ".ds-route{display:flex;gap:6px;background:#0e2a47;padding:8px}.ds-route a{display:flex;gap:8px;align-items:center;color:#fff;text-decoration:none;font:600 .95rem Signika,sans-serif;padding:6px 12px 6px 6px;border-radius:6px;background:#22406b}.ds-route a span{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:#3c5a99}.ds-route a[aria-current=page]{background:#c8102e;box-shadow:0 0 0 3px #ffc72c}.ds-route a[aria-current=page] span{background:#fff;color:#c8102e}.ds-route a:focus-visible{outline:3px solid #ffc72c}"
+  },
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "Main action.",
+   "html": "<button class=\"ds-btn\">Tracé suivant</button>",
+   "css": ".ds-btn{min-height:44px;padding:10px 18px;border:0;border-radius:6px;background:#0e2a47;color:#e9eeec;font:600 1rem Signika,sans-serif;cursor:pointer}.ds-btn:hover{background:#1f4e9c;color:#fff}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}"
+  },
+  {
+   "name": "Ghost Button",
+   "kind": "button",
+   "refersTo": "button-ghost",
+   "description": "Secondary action.",
+   "html": "<button class=\"ds-ghost\">Passer</button>",
+   "css": ".ds-ghost{min-height:44px;padding:10px 18px;border:0;border-radius:6px;background:transparent;color:#0e2a47;box-shadow:inset 0 0 0 2px #0e2a47;font:600 1rem Signika,sans-serif}.ds-ghost:hover{background:#0e2a47;color:#e9eeec}.ds-ghost:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}"
+  },
+  {
+   "name": "Toggle (on)",
+   "kind": "chip",
+   "refersTo": "toggle-on",
+   "description": "Pressed toggle, e.g. Annotations, Bruits du cœur.",
+   "html": "<button class=\"ds-tg\" aria-pressed=\"true\">Annotations</button>",
+   "css": ".ds-tg{min-height:38px;padding:6px 12px;border:0;border-radius:6px;background:#fff;color:#0e2a47;font:600 .9rem Signika,sans-serif}.ds-tg[aria-pressed=true]{background:#ffc72c}.ds-tg:hover{box-shadow:inset 0 0 0 2px #0e2a47}"
+  },
+  {
+   "name": "Annotation Plate",
+   "kind": "custom",
+   "refersTo": "annotation-plate",
+   "description": "Yellow pointer on tracings and the 3D heart.",
+   "html": "<span class=\"ds-mark\">Couplage fixe</span>",
+   "css": ".ds-mark{display:inline-block;background:#ffc72c;color:#0e2a47;font:600 .88rem Signika,sans-serif;padding:3px 9px;border-radius:4px;box-shadow:0 0 0 1px #0e2a47}"
+  },
+  {
+   "name": "ECG Measurement Strip",
+   "kind": "custom",
+   "refersTo": "ecg-measure-strip",
+   "description": "Automated measurements printed on the paper.",
+   "html": "<div class=\"ds-meas\"><span><b>FC 68</b>/min</span><span>PR <b>300</b> ms</span><span>QRS <b>90</b> ms</span><span>QT/QTc <b>387/407</b> ms</span></div>",
+   "css": ".ds-meas{display:flex;flex-wrap:wrap;gap:2px 18px;background:#fff5f3;color:#121417;font:500 .8rem 'Overpass Mono',monospace;padding:6px 10px;border-bottom:1px solid #e58f88}"
+  },
+  {
+   "name": "Arrow Plate",
+   "kind": "custom",
+   "refersTo": "next-plate",
+   "description": "Leads to the next wing.",
+   "html": "<a class=\"ds-next\" href=\"#\"><span><small>Lire un tracé dans l’ordre</small>Atelier 3 · Méthode de lecture</span><svg viewBox=\"0 0 34 34\" width=\"34\" height=\"34\"><path d=\"M5 17h22M18 8l9 9-9 9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/></svg></a>",
+   "css": ".ds-next{display:flex;justify-content:space-between;align-items:center;background:#00796f;color:#fff;text-decoration:none;border-radius:6px;padding:18px 22px;font:700 1.25rem Signika,sans-serif}.ds-next small{display:block;font-weight:400;font-size:.9rem}.ds-next:hover svg{transform:translateX(4px)}.ds-next:focus-visible{outline:3px solid #ffc72c}"
+  }
+ ],
+ "narrative": {
+  "northStar": "La signalétique de l'hôpital",
+  "overview": "The app is the hospital the student already walks every day. Each workshop is a wing with its own colour plate, the navy route strip is the corridor sign that says where you are and what comes next, and the yellow plates are the arrows that point from a wave on the tracing to the part of the heart that makes it. The work areas stay calm and legible so a student can read an ECG one-handed on a phone between two patients.\n\nThe tracing itself is never restyled: ECG paper stays pink millimetre paper with black ink, simulated or real, because that is what students meet on the ward. The 3D heart and the 3D patient are real anatomy (BodyParts3D), drawn with enamel-like surfaces and lit only by the electrical activity being taught.\n\nRejected: the white-card medical app with a blue primary button and a cartoon heart; the neon monitor look; glass, gradients as decoration and soft-shadowed card grids.",
+  "keyCharacteristics": [
+   "Seven wing colours, each confined to its own workshop's plate, tab and wing-owned controls.",
+   "One reserved overlay colour (annotation yellow) for pointers, cursors, calipers, sound playhead and focus.",
+   "Flat enamel plates: no borders, no drop shadows; hierarchy from plate colour and the type scale.",
+   "One signage face (Signika) for everything; a monospace only for measured values.",
+   "Real ECG paper and real anatomy as the subject matter."
+  ],
+  "rules": [
+   {
+    "name": "The Reserved Yellow Rule",
+    "body": "Annotation yellow only ever points at something (annotation, cursor, caliper, playhead, lit electrode, focus). It never fills chrome and never touches the tracing ink.",
+    "section": "colors"
+   },
+   {
+    "name": "The Wing Rule",
+    "body": "A wing colour appears only inside its own workshop (plate, tab, arrow plate toward it, pressed wing controls). It never becomes a page-wide accent.",
+    "section": "colors"
+   },
+   {
+    "name": "The Paper Is Paper Rule",
+    "body": "The ECG grid and ink keep their real colours everywhere they appear.",
+    "section": "colors"
+   }
+  ],
+  "dos": [
+   "**Do** use `--wing` for anything that belongs to the current workshop, and only there.",
+   "**Do** keep annotation yellow (#ffc72c) for overlays that point at something, with navy text and a 1px navy outline.",
+   "**Do** keep ECG paper pink (#fff5f3, grid #f6c9c3 / #e58f88) and ink black wherever a tracing appears.",
+   "**Do** put category tags below the heading, as small 4px plates.",
+   "**Do** draw icons as authored SVG in one stroke weight (2px)."
+  ],
+  "donts": [
+   "**Don't** add a dark mode: the app is light only by decision of the product owner.",
+   "**Don't** add eyebrow labels above headings, section kickers or numbered markers unless the content is a real sequence.",
+   "**Don't** add borders plus shadows to plates, or one-sided coloured bars on boxes.",
+   "**Don't** use monospace for anything that is not a measured value.",
+   "**Don't** use yellow as a decorative accent or a wing colour outside its workshop.",
+   "**Don't** use emoji or Unicode glyphs as icons."
+  ]
+ }
+}

@@ -6,3 +6,12 @@
 .dev.vars.*
 .wrangler/
 node_modules/
+
+# outillage local (skill de design installé par npx skills, lien vers un chemin de ce PC)
+.agents/
+.claude/
+skills-lock.json
+# fichiers de travail du processus de design
+.impeccable/tmp/
+.impeccable/review/
+.impeccable/mocks/

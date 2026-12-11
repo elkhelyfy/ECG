@@ -33,9 +33,17 @@
     V6: 'V6 : paroi latérale basse. qR, petite S.'
   };
 
-  const st = { rid: 'rsn', lead: 1, speed: 25, gain: 10, filter: true, sound: false, artef: false, run: true, swap: false, t: 0 };
+  const beatSubs = [];
+  // t : temps du signal ; s : position du papier (mm), qui avance à la vitesse choisie. On démarre avec 12 s déjà imprimées.
+  const st = { rid: 'rsn', lead: 1, speed: 25, gain: 10, filter: true, sound: false, artef: false, run: true, swap: false, t: 12, s: 300 };
+  // le papier garde ce qui a été imprimé : segments { s0, t0, speed, gain, lead, head, sub }
+  let segs = [{ s0: 0, t0: 0, speed: 25, gain: 10, lead: 1, head: '', sub: '' }];
   let buf = null, qrsTimes = [], cals = [], printLabels = [], audio = null, lastBeat = -1, last = 0;
   let mon, strip, els = {}, chatBox = null;
+  // le patient 3D (js/patient3d.js) écoute ces changements et peut sélectionner une électrode
+  const subs = [];
+  const pstate = { sel: 'V1', lit: [], lead: 'II', swap: false };
+  const emit = () => subs.forEach(f => f(pstate));
 
   function build() {
     const c = LIB.byId(st.rid);
@@ -48,6 +56,13 @@
     spec.armSwap = st.swap || spec.armSwap;
     buf = E.render(spec);
     qrsTimes = buf.events.filter(e => e.type === 'QRS' && e.t >= 0).map(e => e.t);
+    const cn = document.getElementById('monCase'); if (cn) cn.textContent = c.title;
+    if (els.view) addLabel(true);
+    // mesures automatiques de l'appareil (comme un vrai électrocardiographe), sur le cycle représentatif
+    if (els.meas) {
+      const m = E.metrics(buf), v = x => (x == null ? '---' : x), ax = x => (x == null ? '---' : (x > 0 ? '+' : '') + x + '°');
+      els.meas.innerHTML = m ? `PR ${v(m.pr)}  QRS ${v(m.qrs)}  QT/QTc ${v(m.qt)}/${v(m.qtc)} ms<br>Axes P ${ax(m.axP)}  QRS ${ax(m.axQRS)}  T ${ax(m.axT)}` : '';
+    }
     if (chatBox) chatBox.refresh();
   }
   const D = () => buf.duration;
@@ -59,86 +74,182 @@
     return v;
   }
 
-  /* ---------- moniteur ---------- */
+  /* ---------- écran : 12 dérivations simultanées (3 × 4) + bande de rythme, comme un électrocardiographe moderne ---------- */
+  const SCREEN = [['I', 'aVR', 'V1', 'V4'], ['II', 'aVL', 'V2', 'V5'], ['III', 'aVF', 'V3', 'V6']];
   function drawMonitor() {
     const cv = mon, dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth, H = cv.clientHeight;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = css('--screen'); x.fillRect(0, 0, W, H);
-    x.fillStyle = css('--screen-dot');
-    for (let gx = 20; gx < W; gx += 20) for (let gy = 20; gy < H; gy += 20) x.fillRect(gx, gy, 1, 1);
-    const span = 125 / st.speed, pps = W / span;
-    const xNow = ((st.t % span) / span) * W;
-    const group = GROUPS.find(g => g.includes(LEADS[st.lead]));
-    const chH = H / 3;
-    group.forEach((lead, ci) => {
-      const active = lead === LEADS[st.lead];
-      const mid = chH * ci + chH * 0.62, k = chH * 0.3 * st.gain / 10;
-      x.strokeStyle = active ? css('--screen-trace') : css('--screen-trace-dim');
-      x.lineWidth = active ? 2 : 1.4;
-      x.beginPath();
-      let pen = false;
-      for (let px = 0; px < W; px += 1) {
-        const ahead = px > xNow && px < xNow + 16;
-        if (ahead) { pen = false; continue; }
-        const t = px <= xNow ? st.t - (xNow - px) / pps : st.t - (xNow + W - px) / pps;
+    const rows = SCREEN.length + 1, rowH = H / rows, calW = 12, colW = (W - calW) / 4;
+    // quadrillage discret de l'écran (grands carreaux de 5 mm à l'échelle de l'affichage)
+    const cellSpan = 62.5 / st.speed, pps = colW / cellSpan, mm = pps / st.speed;
+    x.strokeStyle = 'rgba(120, 255, 190, 0.07)'; x.lineWidth = 1;
+    for (let gx = calW; gx < W; gx += mm * 5) { x.beginPath(); x.moveTo(Math.round(gx) + 0.5, 0); x.lineTo(Math.round(gx) + 0.5, H); x.stroke(); }
+    for (let gy = 0; gy < H; gy += mm * 5) { x.beginPath(); x.moveTo(0, Math.round(gy) + 0.5); x.lineTo(W, Math.round(gy) + 0.5); x.stroke(); }
+    const k = mm * st.gain;                                   // px par mV
+    const sel = LEADS[st.lead];
+    const trace = (lead, x0, w, span, mid, bright) => {
+      const xNow = ((st.t % span) / span) * w, rate = w / span;
+      x.strokeStyle = bright ? css('--screen-trace') : 'rgba(82, 240, 162, 0.78)'; x.lineWidth = bright ? 1.8 : 1.2;
+      x.beginPath(); let pen = false;
+      for (let px = 0; px < w; px++) {
+        if (px > xNow && px < xNow + 10) { pen = false; continue; }      // barre d'effacement du balayage
+        const t = px <= xNow ? st.t - (xNow - px) / rate : st.t - (xNow + w - px) / rate;
         if (t < 0) { pen = false; continue; }
         const y = mid - sample(lead, t) * k;
-        if (!pen) { x.moveTo(px, y); pen = true; } else x.lineTo(px, y);
+        if (!pen) { x.moveTo(x0 + px, y); pen = true; } else x.lineTo(x0 + px, y);
       }
       x.stroke();
-      x.fillStyle = active ? css('--screen-trace') : css('--screen-trace-dim');
-      x.font = `600 12px ${css('--font-data')}`;
-      x.fillText(label(lead), 8, chH * ci + 16);
+      return xNow;
+    };
+    const tag = (txt, tx, ty, on) => {
+      x.font = `700 11px ${css('--font-data')}`;
+      const tw = x.measureText(txt).width + 8;
+      if (on) { x.fillStyle = css('--mark'); x.fillRect(tx - 3, ty - 11, tw, 15); x.fillStyle = css('--on-mark'); }
+      else x.fillStyle = 'rgba(201, 255, 228, 0.85)';
+      x.fillText(txt, tx + 1, ty);
+    };
+    const cal = (y0, mid) => {                                 // créneau d'étalonnage 1 mV en début de ligne
+      x.strokeStyle = 'rgba(201, 255, 228, 0.6)'; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(1, mid); x.lineTo(3, mid); x.lineTo(3, mid - k); x.lineTo(9, mid - k); x.lineTo(9, mid); x.lineTo(calW, mid); x.stroke();
+    };
+    SCREEN.forEach((row, r) => {
+      const mid = rowH * r + rowH * 0.6;
+      cal(rowH * r, mid);
+      row.forEach((lead, c) => {
+        const x0 = calW + c * colW;
+        trace(lead, x0, colW, cellSpan, mid, lead === sel);
+        if (c) { x.strokeStyle = 'rgba(201, 255, 228, 0.25)'; x.beginPath(); x.moveTo(Math.round(x0) + 0.5, rowH * r + 6); x.lineTo(Math.round(x0) + 0.5, rowH * r + 16); x.stroke(); }
+        tag(label(lead), x0 + 5, rowH * r + 14, lead === sel);
+      });
     });
-    // spot lumineux
-    const lead = LEADS[st.lead], ci = group.indexOf(lead), mid = chH * ci + chH * 0.62;
+    // bande de rythme : la dérivation choisie au sélecteur, sur toute la largeur
+    const rMid = rowH * SCREEN.length + rowH * 0.6, rSpan = 250 / st.speed;
+    x.strokeStyle = 'rgba(201, 255, 228, 0.22)'; x.beginPath(); x.moveTo(0, Math.round(rowH * SCREEN.length) + 0.5); x.lineTo(W, Math.round(rowH * SCREEN.length) + 0.5); x.stroke();
+    cal(rowH * SCREEN.length, rMid);
+    const xr = trace(sel, calW, W - calW, rSpan, rMid, true);
+    tag(label(sel) + ' · rythme', calW + 5, rowH * SCREEN.length + 14, true);
     x.fillStyle = css('--screen-trace');
-    x.beginPath(); x.arc(xNow, mid - sample(lead, st.t) * chH * 0.3 * st.gain / 10, 3, 0, 7); x.fill();
+    x.beginPath(); x.arc(calW + xr, rMid - sample(sel, st.t) * k, 2.6, 0, 7); x.fill();
   }
 
-  /* ---------- imprimante thermique ---------- */
+  /* ---------- imprimante thermique : le papier avance, chaque segment garde sa dérivation et ses réglages ---------- */
   function drawStrip() {
     const cv = strip, dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth, H = cv.clientHeight;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const k = H / 42, head = W - 26;
-    const sNow = st.t * st.speed;
+    const k = H / 40, head = W - 10;                              // 40 mm de papier en hauteur
+    const sNow = st.s, sLeft = sNow - head / k;
     x.fillStyle = css('--paper'); x.fillRect(0, 0, W, H);
-    const s0 = sNow - head / k;
-    for (let m = Math.floor(s0); m <= sNow; m++) {
-      const px = head - (sNow - m) * k;
+    for (let m = Math.floor(sLeft); m <= sNow; m++) {
+      const px = Math.round(head - (sNow - m) * k) + 0.5;
       x.strokeStyle = m % 5 ? css('--grid-minor') : css('--grid-major'); x.lineWidth = m % 5 ? 0.5 : 1;
       x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke();
     }
-    for (let m = 0; m <= 42; m++) {
+    for (let m = 0; m <= 40; m++) {
       x.strokeStyle = m % 5 ? css('--grid-minor') : css('--grid-major'); x.lineWidth = m % 5 ? 0.5 : 1;
-      x.beginPath(); x.moveTo(0, m * k + 0.5); x.lineTo(head, m * k + 0.5); x.stroke();
+      x.beginPath(); x.moveTo(0, Math.round(m * k) + 0.5); x.lineTo(head, Math.round(m * k) + 0.5); x.stroke();
     }
-    const mid = 26 * k, lead = LEADS[st.lead];
+    const mid = 25 * k;
     x.strokeStyle = css('--trace'); x.lineWidth = 1.4; x.lineJoin = 'round';
-    x.beginPath(); let pen = false;
+    x.beginPath();
+    let pen = false, si = 0;
+    while (si < segs.length - 1 && segs[si + 1].s0 <= sLeft) si++;
     for (let px = 0; px <= head; px++) {
-      const t = st.t - (head - px) / (k * st.speed);
-      if (t < 0) { pen = false; continue; }
-      const y = mid - sample(lead, t) * st.gain * k;
+      const sp = sLeft + px / k;
+      while (si < segs.length - 1 && segs[si + 1].s0 <= sp) { si++; pen = false; }
+      const g = segs[si];
+      if (sp < 0) { pen = false; continue; }
+      const ds = sp - g.s0, calMm = 5;                            // créneau d'étalonnage de 1 mV en tête de segment
+      let v;
+      if (g.head !== '' && ds < calMm) v = ds > 1 && ds < calMm - 1 ? 1 : 0;
+      else v = sample(LEADS[g.lead], g.t0 + (ds - (g.head !== '' ? calMm : 0)) / g.speed);
+      const y = mid - v * g.gain * k;
       if (!pen) { x.moveTo(px, y); pen = true; } else x.lineTo(px, y);
     }
     x.stroke();
-    x.fillStyle = css('--trace'); x.font = `600 11px ${css('--font-data')}`;
-    printLabels = printLabels.filter(p => head - (sNow - p.s) * k > -120);
-    printLabels.forEach(p => { const px = head - (sNow - p.s) * k; if (px < head - 4) x.fillText(p.text, px + 3, 12); });
-    // tête d'impression
-    x.fillStyle = css('--machine-dark'); x.fillRect(head, 0, W - head, H);
-    x.fillStyle = css('--accent'); x.fillRect(head - 2, 0, 3, H);
+    // texte imprimé en tête de chaque segment : patient / heure en haut, dérivation et réglages juste dessous
+    x.fillStyle = css('--trace');
+    segs.forEach(g => {
+      const px = head - (sNow - g.s0) * k;
+      if (px < -260 || px > head - 4 || !g.head) return;
+      x.font = `700 11px ${css('--font-data')}`; x.fillText(g.head, px + 3, 12);
+      if (g.sub) { x.font = `500 10.5px ${css('--font-data')}`; x.fillText(g.sub, px + 3, 25); }
+    });
+    // papier qui sort de la fente : léger ombrage près de la tête d'impression
+    const sh = x.createLinearGradient(head - 40, 0, head, 0);
+    sh.addColorStop(0, 'rgba(14, 42, 71, 0)'); sh.addColorStop(1, 'rgba(14, 42, 71, 0.14)');
+    x.fillStyle = sh; x.fillRect(head - 40, 0, 40, H);
+    x.fillStyle = '#1d2428'; x.fillRect(head, 0, W - head, H);
+    x.fillStyle = css('--mark'); x.fillRect(head - 1, 0, 2, H);
+    segs = segs.filter((g, i) => i === segs.length - 1 || segs[i + 1].s0 > sLeft - 300);
   }
-  function addLabel() {
-    const s = st.t * st.speed, text = `${label(LEADS[st.lead])} · ${st.speed} mm/s · ${st.gain} mm/mV`;
-    const lastL = printLabels[printLabels.length - 1];
-    if (lastL && s - lastL.s < 40) { lastL.text = text; return; }
-    printLabels.push({ s, text });
+  // nouveau segment : changement de dérivation, de vitesse, d'amplitude ou de patient (avec étalonnage imprimé)
+  function addLabel(patient) {
+    const c = LIB.byId(st.rid), d = new Date();
+    const head = `${label(LEADS[st.lead])}  ${st.speed} mm/s  ${st.gain} mm/mV  ${st.filter ? '0,05–40 Hz' : '0,05–150 Hz'}`;
+    const sub = patient ? `${c.title} · ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
+    const last = segs[segs.length - 1];
+    const g = { s0: st.s, t0: st.t, speed: st.speed, gain: st.gain, lead: st.lead, head, sub };
+    if (last && st.s - last.s0 < 8) { Object.assign(last, g, { s0: last.s0, t0: last.t0, sub: sub || last.sub }); return; }
+    segs.push(g);
+  }
+
+  /* ---------- touche « Imprimer » : la feuille ECG 12 dérivations sort de l'imprimante ---------- */
+  let printPaper = null;
+  function printECG() {
+    const box = document.getElementById('printout'), c = LIB.byId(st.rid), d = new Date();
+    box.hidden = false;
+    if (!printPaper) printPaper = new root.Paper(document.getElementById('printPaper'), { layout: '12' });
+    printPaper.speed = st.speed; printPaper.gain = st.gain; printPaper.annot = false;
+    document.getElementById('ptHead').innerHTML = `<div><p class="pt-title">${c.title}</p>
+      <p class="pt-meta">Patient simulé · ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · CARDIO·12${st.swap ? ' · électrodes des bras inversées' : ''}${st.artef ? ' · artéfacts' : ''}</p></div>
+      <button class="btn ghost" type="button" id="ptClose">Ranger la feuille</button>`;
+    document.getElementById('ptClose').addEventListener('click', () => { box.hidden = true; });
+    printPaper.set(buf, []);
+    const gs = root.gsap, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (gs && !calm) gs.fromTo(box, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power2.out', clearProps: 'clipPath' });
+    box.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+  }
+
+  /* ---------- plaque de dérivation : axe (− vers +) dans le plan frontal ou horizontal ---------- */
+  const POLES = { I: 'Bras gauche + · bras droit −', II: 'Jambe gauche + · bras droit −', III: 'Jambe gauche + · bras gauche −',
+    aVR: 'Bras droit + · moyenne des 2 autres membres −', aVL: 'Bras gauche + · moyenne des 2 autres membres −', aVF: 'Jambe gauche + · moyenne des 2 bras −' };
+  function leadPlate(lead) {
+    const limb = lead in E.FRONTAL_ANGLE, R = 40, c = 50, rad = d => d * Math.PI / 180;
+    let svg = `<circle cx="${c}" cy="${c}" r="${R}" class="ld-ring"/>`;
+    if (limb) {
+      Object.entries(E.FRONTAL_ANGLE).forEach(([l, a]) => {
+        const x = c + Math.cos(rad(a)) * R, y = c + Math.sin(rad(a)) * R, on = l === lead;
+        svg += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" class="ld-ax${on ? ' on' : ''}"/>`;
+        if (!on) svg += `<text x="${c + Math.cos(rad(a)) * (R + 7)}" y="${c + Math.sin(rad(a)) * (R + 7)}" class="ld-t">${label(l)}</text>`;
+      });
+      const a = E.FRONTAL_ANGLE[lead], bip = !/^aV/.test(lead);
+      const x0 = bip ? c - Math.cos(rad(a)) * R : c, y0 = bip ? c - Math.sin(rad(a)) * R : c;
+      svg += `<line x1="${x0}" y1="${y0}" x2="${c + Math.cos(rad(a)) * (R - 4)}" y2="${c + Math.sin(rad(a)) * (R - 4)}" class="ld-arrow-u"/><line x1="${x0}" y1="${y0}" x2="${c + Math.cos(rad(a)) * (R - 4)}" y2="${c + Math.sin(rad(a)) * (R - 4)}" class="ld-arrow" marker-end="url(#ldHead)"/>`;
+      svg += `<text x="${c + Math.cos(rad(a)) * (R + 8)}" y="${c + Math.sin(rad(a)) * (R + 8)}" class="ld-t on">+</text>`;
+      if (bip) svg += `<text x="${c - Math.cos(rad(a)) * (R + 8)}" y="${c - Math.sin(rad(a)) * (R + 8)}" class="ld-t on">−</text>`;
+    } else {
+      // plan horizontal vu d'en haut : l'avant du thorax en bas, la gauche du patient à droite
+      Object.entries(E.HORIZ_ANGLE).forEach(([l, a]) => {
+        const x = c + Math.cos(rad(a)) * R, y = c + Math.sin(rad(a)) * R, on = l === lead;
+        svg += `<circle cx="${x}" cy="${y}" r="${on ? 5 : 3.5}" class="ld-v${on ? ' on' : ''}"/>`;
+        if (!on) svg += `<text x="${c + Math.cos(rad(a)) * (R - 11)}" y="${c + Math.sin(rad(a)) * (R - 11)}" class="ld-t">${l}</text>`;
+      });
+      const a = E.HORIZ_ANGLE[lead];
+      svg += `<line x1="${c}" y1="${c}" x2="${c + Math.cos(rad(a)) * (R - 7)}" y2="${c + Math.sin(rad(a)) * (R - 7)}" class="ld-arrow-u"/><line x1="${c}" y1="${c}" x2="${c + Math.cos(rad(a)) * (R - 7)}" y2="${c + Math.sin(rad(a)) * (R - 7)}" class="ld-arrow" marker-end="url(#ldHead)"/>`;
+      svg += `<text x="${c}" y="${c - R + 12}" class="ld-t">dos</text>`;
+    }
+    svg += `<circle cx="${c}" cy="${c}" r="3" class="ld-o"/>`;
+    const plane = limb ? 'Plan frontal' : 'Plan horizontal (vu d’en haut)';
+    const poles = limb ? POLES[lead] : `Électrode ${lead} + · borne centrale de Wilson −`;
+    return `<svg viewBox="-8 -8 116 116" class="ld-dia" aria-hidden="true"><defs><marker id="ldHead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ld-head"/></marker></defs>${svg}</svg>
+      <div class="ld-txt"><p class="ld-name">${label(lead)} <span>${plane}</span></p><p class="ld-poles">${poles}</p><p>${LEAD_INFO[lead]}</p></div>`;
   }
 
   /* ---------- fréquence, bips ---------- */
@@ -152,11 +263,19 @@
       hr = Math.round(60 / rr);
     }
     els.hr.textContent = hr;
+    const ck = document.getElementById('monClock');
+    if (ck) { const d = new Date(); ck.textContent = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
     const lastQ = recent[recent.length - 1];
     if (lastQ != null && lastQ !== lastBeat && st.t - lastQ < 0.15) {
       lastBeat = lastQ;
       els.heart.classList.remove('beat'); void els.heart.offsetWidth; els.heart.classList.add('beat');
       if (st.sound && audio) beep();
+      beatSubs.forEach(f => f(lastQ));
+      if (st.hsound && root.HeartSound) {
+        const q = buf.events.find(e => e.type === 'QRS' && Math.abs(e.t - (((lastQ % D()) + D()) % D())) < 0.01);
+        const early = q && q.rr < 0.55 && /pvc|vt/.test(q.m);
+        root.HeartSound.beatNow(early ? 0 : (q ? q.tPeak + ((q.morph && q.morph.tEnd) || 0.075) - q.t : 0.38), early ? 0.5 : 1);
+      }
     }
     void tt;
   }
@@ -171,7 +290,7 @@
 
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    if (st.run && !document.hidden && els.view && !els.view.hidden) st.t += dt;
+    if (st.run && !document.hidden && els.view && !els.view.hidden) { st.t += dt; st.s += dt * st.speed; }
     if (els.view && !els.view.hidden) { drawMonitor(); drawStrip(); hud(); }
     requestAnimationFrame(loop);
   }
@@ -194,8 +313,9 @@
   function setLead(i, quiet) {
     st.lead = (i + LEADS.length) % LEADS.length;
     drawKnob(); addLabel();
-    els.leadInfo.innerHTML = `<b>${label(LEADS[st.lead])}</b> ${LEAD_INFO[LEADS[st.lead]]}`;
+    els.leadInfo.innerHTML = leadPlate(LEADS[st.lead]);
     if (!quiet) highlightLead(LEADS[st.lead]);
+    pstate.lead = LEADS[st.lead]; emit();
   }
 
   /* ---------- patient ---------- */
@@ -254,10 +374,12 @@
     els.card.innerHTML = `<div class="ec-head"><span class="ec-dot" style="background:${e.color}"></span><b>${e.name}</b></div>
       <p>${e.pos}</p><p class="ec-leads"><span>Dérivations&nbsp;:</span> ${leads}</p>`;
     if (id[0] === 'V') setLead(LEADS.indexOf(id), true);
+    pstate.sel = id; emit();
   }
   function highlightLead(lead) {
     const ids = ELEC.filter(e => e.leads.includes(lead)).map(e => e.id);
     els.patient.querySelectorAll('.elec').forEach(g => g.classList.toggle('lit', ids.includes(g.dataset.id)));
+    pstate.lit = ids; emit();
   }
 
   function seg(host, key, after) {
@@ -279,6 +401,8 @@
       swapNote: document.getElementById('swapNote')
     };
     mon = document.getElementById('mon'); strip = document.getElementById('strip');
+    els.meas = document.createElement('div'); els.meas.className = 'hud-meas';
+    els.meta.after(els.meas);
     LIB.CATS.forEach(cat => {
       const og = document.createElement('optgroup'); og.label = cat.label;
       LIB.CASES.filter(c => c.cat === cat.id).forEach(c => { const o = new Option(c.title, c.id); og.append(o); });
@@ -303,25 +427,46 @@
       if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
       if (audio && audio.state === 'suspended') audio.resume();
     });
+    const hs = document.getElementById('kHeartSound');
+    // le navigateur n'autorise le son qu'après un geste : on ouvre le contexte audio au clic
+    if (hs) toggle(hs, 'hsound', () => { if (st.hsound && root.HeartSound) root.HeartSound.unlock(); });
     toggle(document.getElementById('kSwap'), 'swap', () => {
       build(); drawPatient();
+      pstate.swap = st.swap; emit();
       els.swapNote.hidden = !st.swap;
       if (st.swap) setLead(0);
     });
     document.getElementById('kCal').addEventListener('click', () => cals.push(st.t + 0.05));
+    document.getElementById('kPrint').addEventListener('click', printECG);
     build(); drawKnob(); drawPatient(); setLead(1, true); selectElec('V1'); setLead(1, true); meta();
     highlightLead('II');
     requestAnimationFrame(loop);
+    setup3D();
     if (root.Chat) chatBox = root.Chat.attach(strip, () => root.Chat.forCase(LIB.byId(st.rid), {
       extra: `Vue : appareil ECG simulé (moniteur + papier), dérivation affichée ${LEADS[st.lead] || 'II'}, ${st.speed} mm/s, ${st.gain} mm/mV`
         + (st.swap ? ', électrodes des bras inversées' : '') + (st.artef ? ', artéfacts activés' : '') + (st.filter ? '' : ', filtre 50 Hz désactivé') + '.'
     }), {
-      anchor: els.leadInfo,
+      anchor: document.getElementById('printout'),
       data: () => ({ data: buf, speed: st.speed, gain: st.gain, shown: `appareil, dérivation ${LEADS[st.lead] || 'II'} au moniteur (analyse des 10 premières secondes de l’enregistrement en boucle)` })
     });
   }
+  // patient 3D (module three.js) par défaut ; le schéma reste disponible et sert de repli
+  function setup3D() {
+    const box = document.getElementById('patient3dBox'), seg = document.getElementById('pView'), svg = els.patient;
+    const show = three => {
+      seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '3d') === three));
+      box.hidden = !three; svg.toggleAttribute('hidden', three); // attribut : .hidden n'existe pas sur un SVG
+    };
+    const make = () => { if (!box.firstChild && root.Patient3D) root.Patient3D.create(box, root.Machine); };
+    if (root.Patient3D) make(); else window.addEventListener('patient3d:ready', make, { once: true });
+    box.addEventListener('p3d:fail', () => show(false));
+    seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v === '3d'); });
+  }
   root.Machine = {
-    init,
+    init, ELEC,
+    subscribe(f) { subs.push(f); f(pstate); },
+    select(id) { selectElec(id); if (id[0] !== 'V') { const l = ELEC.find(e => e.id === id).leads[0]; if (l) { setLead(LEADS.indexOf(l), true); highlightLead(l); } } },
+    onBeat(f) { beatSubs.push(f); },
     load(id) { st.rid = id; els.rhythm.value = id; build(); }
   };
 })(window);

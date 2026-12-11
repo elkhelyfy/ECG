@@ -194,7 +194,8 @@
       }
     },
     flutter(b, arr, L) {
-      const per = b.period || 0.2, off = b.offset || 0, v = [0.0, 0.24, -0.11];
+      // b.v : vecteur des ondes F (par défaut flutter typique antihoraire : négatives en inférieur, positives en V1)
+      const per = b.period || 0.2, off = b.offset || 0, v = b.v || [0.0, 0.24, -0.11];
       const A = L.map(l => dot(l, v));
       for (let i = 0; i < arr[0].length; i++) {
         const t = i / FS, ph = (((t - off) / per) % 1 + 1) % 1;
@@ -301,8 +302,10 @@
     }
     const idx = n => names.indexOf(n);
 
+    // réalisme : l'amplitude varie de quelques % avec la respiration (position du cœur, impédance thoracique)
+    const respAmp = spec.lifelike === false ? 0 : 0.045, respPh = r() * 6.28, respT = 3.8 + r() * 1.2;
     events.forEach(e => {
-      const m = getM(e.m), k = e.k || 1;
+      const m = getM(e.m), k = (e.k || 1) * (1 + respAmp * Math.sin(2 * Math.PI * e.t / respT + respPh));
       e.morph = m;
       if (e.type === 'P') {
         m.p.comps.forEach(c => addComp(e.t, c, k));
@@ -329,7 +332,9 @@
       const k = spec.noise ?? 0.008;
       for (let j = 0; j < arr.length; j++) {
         const p = r() * 6.28;
-        for (let i = 0; i < N; i++) arr[j][i] += k * randn(r) + 0.02 * Math.sin(2 * Math.PI * 0.18 * i / FS + p);
+        // bruit de fond + dérive lente de la ligne de base (respiration, contact des électrodes), plus marquée sur les précordiales
+        const drift = j >= 6 ? 0.035 : 0.022, p2 = r() * 6.28;
+        for (let i = 0; i < N; i++) arr[j][i] += k * randn(r) + drift * Math.sin(2 * Math.PI * 0.18 * i / FS + p) + 0.012 * Math.sin(2 * Math.PI * 0.07 * i / FS + p2);
       }
     }
 
@@ -352,6 +357,45 @@
     });
   }
 
-  root.ECG = { FS, LEADS, LIMB, PRECORD, LV, FRONTAL_ANGLE, HORIZ_ANGLE, MORPHS, RHYTHMS, BG, C, morph, render, beat, rng, randn, dot };
+  /* Mesures automatiques, comme celles imprimées en tête d'un vrai ECG 12 dérivations :
+     fréquence, PR, QRS, QT/QTc (Bazett) et axes P, QRS, T (aire nette en DI et aVF, ligne de base sur le segment PR).
+     Calculées sur le battement le plus représentatif. Tracé réel (pas d'événements) : fréquence seule, depuis d.peaks. */
+  function metrics(d) {
+    if (!d) return null;
+    if (!d.events) {
+      const p = d.peaks || [], rr = p.slice(1).map((t, i) => t - p[i]);
+      return { real: true, rate: rr.length ? Math.round(60 / (rr.reduce((x, y) => x + y, 0) / rr.length)) : null };
+    }
+    const Q = d.events.filter(e => e.type === 'QRS' && e.t >= 0 && e.t < d.duration - 0.6);
+    const P = d.events.filter(e => e.type === 'P' && e.t >= 0 && e.t < d.duration);
+    if (!Q.length) return { rate: null };
+    const rr = Q.slice(1).map((q, i) => q.t - Q[i].t);
+    const out = { rate: rr.length ? Math.round(60 / (rr.reduce((x, y) => x + y, 0) / rr.length)) : null, irregular: rr.length > 1 && Math.max(...rr) - Math.min(...rr) > 0.12 };
+    const count = {}; Q.forEach(q => { count[q.m] = (count[q.m] || 0) + 1; });
+    const main = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    const ref = Q.find((q, i) => i > 0 && q.m === main) || Q[0];
+    const pRef = P.find(p => p.qrsT && Math.abs(p.qrsT - ref.t) < 0.005);
+    const conducted = P.filter(p => p.conducted !== false).length;
+    if (P.length && (conducted < P.length || P.length > Q.length + 1)) out.atrialRate = Math.round(60 * (P.length - 1) / (P[P.length - 1].t - P[0].t));
+    out.pr = pRef ? Math.round((ref.t - pRef.t) * 1000) : null;
+    out.qrs = Math.round(ref.dur * 1000);
+    const qt = ref.tPeak + ((ref.morph && ref.morph.tEnd) || 0.075) - ref.t, rrPrev = ref.rr || 0.8;
+    out.qt = Math.round(qt * 1000); out.qtc = Math.round(qt / Math.sqrt(rrPrev) * 1000);
+    const I = d.leads.I, F = d.leads.aVF, fs = d.fs;
+    // ligne de base : segment TP juste avant la P (ou avant le QRS sans P)
+    const b1 = pRef ? pRef.t - 0.01 : ref.t - 0.02, b0 = b1 - 0.04;
+    const mean = (s, a, b) => { let x = 0, n = 0; for (let i = Math.max(0, Math.round(a * fs)); i <= Math.min(s.length - 1, Math.round(b * fs)); i++) { x += s[i]; n++; } return n ? x / n : 0; };
+    const baseI = mean(I, b0, b1), baseF = mean(F, b0, b1);
+    const axis = (a, b) => {
+      const x = mean(I, a, b) - baseI, y = mean(F, a, b) - baseF;
+      return Math.hypot(x, y) < 0.004 ? null : Math.round(Math.atan2(y, x) * 180 / Math.PI);
+    };
+    out.axQRS = axis(ref.t, ref.t + ref.dur);
+    out.axT = axis(ref.tPeak - 0.09, ref.tPeak + 0.07);
+    out.axP = pRef ? axis(pRef.t, Math.min(pRef.t + pRef.dur, ref.t - 0.01)) : null;
+    return out;
+  }
+
+  root.ECG = { FS, LEADS, LIMB, PRECORD, LV, FRONTAL_ANGLE, HORIZ_ANGLE, MORPHS, RHYTHMS, BG, C, morph, render, beat, rng, randn, dot, metrics };
   if (typeof module !== 'undefined') module.exports = root.ECG;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,3 +13,10 @@ wrangler.toml
 package.json
 package-lock.json
 .playwright-mcp
+.agents
+.claude
+skills-lock.json
+CLAUDE.md
+.impeccable
+PRODUCT.md
+DESIGN.md

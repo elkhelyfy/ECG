@@ -19,12 +19,45 @@
       this.over.className = 'paper-over';
       host.append(this.base, this.over);
       if (this.o.caliper) this.bindCaliper();
+      // bandeau de mesures automatiques, imprimé en tête du papier comme sur un vrai ECG 12 dérivations
+      if (this.o.layout === '12' && this.o.meas !== false && host.parentElement) {
+        this.head = document.createElement('div'); this.head.className = 'ecg-meas';
+        this.headVals = document.createElement('div'); this.headVals.className = 'ecg-vals';
+        this.head.append(this.headVals);
+        if (root.HeartSound) this.head.append(root.HeartSound.button(this));
+        host.parentElement.insertBefore(this.head, host);
+      } else if (this.o.layout !== '12' && this.o.sound !== false && root.HeartSound) {
+        const sb = root.HeartSound.button(this); sb.classList.add('snd-float'); host.append(sb);
+      }
       this.ro = new ResizeObserver(() => this.draw());
       this.ro.observe(host.parentElement || host);
     }
     set(data, marks) {
-      this.data = data; this.marks = marks || []; this.cal = null; this.draw();
+      this.data = data; this.marks = marks || []; this.cal = null; this.draw(); this.printHead();
       this.host.dispatchEvent(new Event('ecg:set')); // l'assistant sous le tracé se met à jour
+    }
+    printHead() {
+      if (!this.head) return;
+      const m = root.ECG && root.ECG.metrics ? root.ECG.metrics(this.data) : null;
+      if (!m) { this.headVals.innerHTML = ''; return; }
+      const v = (x, u) => (x == null ? '—' : `${x}${u || ''}`), ax = x => (x == null ? '—' : `${x > 0 ? '+' : ''}${x}°`);
+      const set = `${this.speed} mm/s · ${this.gain} mm/mV · 0,05–150 Hz`;
+      if (m.real) {
+        this.headVals.innerHTML = `<span><b>FC ${v(m.rate)}</b>/min</span><span class="em">Tracé réel : fréquence détectée automatiquement ; autres intervalles à mesurer au compas</span><span class="set">${set}</span>`;
+        return;
+      }
+      const atr = m.atrialRate && Math.abs(m.atrialRate - (m.rate || 0)) > 10 ? `<span>Oreillettes <b>${m.atrialRate}</b>/min</span>` : '';
+      this.headVals.innerHTML = `<span><b>FC ${v(m.rate)}</b>/min${m.irregular ? ' irr.' : ''}</span>${atr}<span>PR <b>${v(m.pr)}</b> ms</span><span>QRS <b>${v(m.qrs)}</b> ms</span>`
+        + `<span>QT/QTc <b>${v(m.qt)}/${v(m.qtc)}</b> ms</span><span>Axes P/QRS/T <b>${ax(m.axP)} ${ax(m.axQRS)} ${ax(m.axT)}</b></span><span class="set">${set}</span>`;
+    }
+    // position (px) d'un instant sur la bande de rythme : utilisé par le curseur des bruits du cœur
+    timeToPx(t) {
+      const g = this.g; if (!g) return null;
+      const loc = this.o.layout === '12' ? this.locate('R') : { r: 0, c: 0 };
+      if (!loc) return null;
+      const cell = this.cell(loc.r, loc.c, g.rows);
+      const y0 = (TOP_MM + loc.r * this.o.rowH) * g.k;
+      return { x: (cell.x0 + (t - cell.t0) * this.speed) * g.k, y0, y1: y0 + this.o.rowH * g.k };
     }
     rows() {
       if (this.o.layout === '12') return LAYOUT12;
@@ -170,30 +203,39 @@
       return out.filter(r => inWin(r[0], r[1]));
     }
     drawMarks(x, g) {
-      const k = g.k, acc = css('--accent'), accSoft = css('--accent-wash');
+      // signalétique : plaque jaune réservée aux annotations, filet d'un pixel physique vers la zone repérée
+      const k = g.k, mark = css('--mark'), wash = css('--mark-wash'), ink = css('--on-mark');
+      const hair = 1 / (window.devicePixelRatio || 1);
       const placed = [];
-      this.marks.forEach(mark => {
-        const loc = this.locate(mark.lead); if (!loc) return;
+      this.marks.forEach(mk => {
+        const loc = this.locate(mk.lead); if (!loc) return;
         const cell = this.cell(loc.r, loc.c, g.rows);
         const base = TOP_MM + loc.r * this.o.rowH + this.o.rowH * 0.62;
-        const isCal = mark.f === 'cal';
-        const rs = isCal ? [[0, 0]] : this.ranges(mark);
+        const isCal = mk.f === 'cal';
+        const rs = isCal ? [[0, 0]] : this.ranges(mk);
         rs.forEach((rg, i) => {
           const xa = isCal ? 0.4 * k : (cell.x0 + (rg[0] - cell.t0) * this.speed) * k;
           const xb = isCal ? (CAL_MM - 0.4) * k : (cell.x0 + (rg[1] - cell.t0) * this.speed) * k;
           const ya = (base - 14) * k, yb = (base + 8) * k;
-          x.fillStyle = accSoft; x.fillRect(xa, ya, xb - xa, yb - ya);
-          x.strokeStyle = acc; x.lineWidth = 1.5; x.setLineDash([4, 3]);
-          x.strokeRect(xa + 0.5, ya + 0.5, xb - xa, yb - ya); x.setLineDash([]);
-          if (i === 0 && mark.label) {
-            x.font = `600 ${Math.max(10, k * 2.6)}px ${css('--font-body')}`;
-            const tw = x.measureText(mark.label).width + 10, th = Math.max(16, k * 4.2);
-            let lx = Math.min(xa, g.W - tw - 4), ly = ya - th - 2;
-            placed.forEach(p => { if (lx < p.x + p.w && lx + tw > p.x && Math.abs(ly - p.y) < th) ly = p.y + th + 2; });
+          x.fillStyle = wash; x.fillRect(xa, ya, xb - xa, yb - ya);
+          x.strokeStyle = ink; x.lineWidth = hair * 2;
+          x.strokeRect(Math.round(xa) + 0.5, Math.round(ya) + 0.5, Math.round(xb - xa), Math.round(yb - ya));
+          if (i === 0 && mk.label) {
+            x.font = `600 ${Math.max(11, k * 2.7)}px ${css('--font-body')}`;
+            const tw = x.measureText(mk.label).width + 12, th = Math.max(18, k * 4.4);
+            let lx = Math.min(xa, g.W - tw - 4), ly = ya - th - 8;
+            // plaques qui se chevauchent : empilées vers le haut, comme un mât de signalisation
+            let moved = true;
+            while (moved) { moved = false; placed.forEach(p => { if (lx < p.x + p.w + 4 && lx + tw + 4 > p.x && Math.abs(ly - p.y) < th + 2) { ly = p.y - th - 3; moved = true; } }); }
+            if (ly < 2) ly = 2;
             placed.push({ x: lx, y: ly, w: tw });
-            x.fillStyle = acc; roundRect(x, lx, ly, tw, th, 4); x.fill();
-            x.fillStyle = css('--on-accent'); x.textBaseline = 'middle';
-            x.fillText(mark.label, lx + 5, ly + th / 2 + 0.5); x.textBaseline = 'alphabetic';
+            // filet de rappel : de la plaque au bord de la zone
+            const ax = Math.round(Math.max(xa + 3, Math.min(lx + 10, xb - 3))) + 0.5;
+            x.beginPath(); x.moveTo(ax, ly + th); x.lineTo(ax, ya); x.stroke();
+            x.fillStyle = mark; roundRect(x, lx, ly, tw, th, 4); x.fill();
+            x.strokeStyle = ink; x.lineWidth = hair; roundRect(x, lx + 0.5, ly + 0.5, tw - 1, th - 1, 4); x.stroke();
+            x.fillStyle = ink; x.textBaseline = 'middle';
+            x.fillText(mk.label, lx + 6, ly + th / 2 + 0.5); x.textBaseline = 'alphabetic';
           }
         });
       });
@@ -216,21 +258,24 @@
       const dpr = window.devicePixelRatio || 1, x = this.over.getContext('2d');
       x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, g.W, g.H);
       if (!this.cal) return;
-      const { a, b } = this.cal, col = css('--caliper');
+      const { a, b } = this.cal, col = css('--caliper'), hair = 1 / dpr;
       const dtMs = Math.abs(b.x - a.x) / g.k / this.speed * 1000;
       const dmv = Math.abs(b.y - a.y) / g.k / this.gain;
-      x.strokeStyle = col; x.lineWidth = 1.5;
+      // compas tracé au pixel physique : filets nets quel que soit le zoom
+      const px = v => Math.round(v * dpr) / dpr + hair / 2;
+      x.strokeStyle = col; x.lineWidth = hair * 2;
       x.beginPath();
-      x.moveTo(a.x, a.y - 30); x.lineTo(a.x, a.y + 30);
-      x.moveTo(b.x, a.y - 30); x.lineTo(b.x, a.y + 30);
-      x.moveTo(a.x, a.y); x.lineTo(b.x, a.y);
+      x.moveTo(px(a.x), a.y - 30); x.lineTo(px(a.x), a.y + 30);
+      x.moveTo(px(b.x), a.y - 30); x.lineTo(px(b.x), a.y + 30);
+      x.moveTo(a.x, px(a.y)); x.lineTo(b.x, px(a.y));
       x.stroke();
-      if (dmv > 0.05) { x.setLineDash([3, 3]); x.beginPath(); x.moveTo(b.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.setLineDash([]); }
+      if (dmv > 0.05) { x.setLineDash([3, 3]); x.beginPath(); x.moveTo(px(b.x), a.y); x.lineTo(px(b.x), b.y); x.stroke(); x.setLineDash([]); }
       const txt = `${Math.round(dtMs)} ms` + (dtMs > 200 ? ` · ${Math.round(60000 / dtMs)}/min` : '') + (dmv > 0.05 ? ` · ${dmv.toFixed(2)} mV` : '');
-      x.font = `600 12px ${css('--font-data')}`;
-      const tw = x.measureText(txt).width + 12, lx = Math.min(Math.max(4, (a.x + b.x) / 2 - tw / 2), g.W - tw - 4), ly = Math.max(4, a.y - 54);
-      x.fillStyle = col; roundRect(x, lx, ly, tw, 20, 5); x.fill();
-      x.fillStyle = css('--on-accent'); x.fillText(txt, lx + 6, ly + 14);
+      x.font = `600 13px ${css('--font-data')}`;
+      const tw = x.measureText(txt).width + 14, lx = Math.min(Math.max(4, (a.x + b.x) / 2 - tw / 2), g.W - tw - 4), ly = Math.max(4, a.y - 56);
+      x.fillStyle = css('--mark'); roundRect(x, lx, ly, tw, 22, 4); x.fill();
+      x.strokeStyle = col; x.lineWidth = hair; roundRect(x, lx + 0.5, ly + 0.5, tw - 1, 21, 4); x.stroke();
+      x.fillStyle = css('--on-mark'); x.fillText(txt, lx + 7, ly + 15.5);
     }
   }
   function roundRect(x, X, Y, w, h, r) {
